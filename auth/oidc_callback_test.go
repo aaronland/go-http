@@ -308,6 +308,20 @@ func TestOIDCSignout(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if rsp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET signout got %d", rsp.StatusCode)
+	}
+
+	if _, err := f.auth.GetAccountForRequest(requestWithJar(t, f, c)); err != nil {
+		t.Fatal("GET signout cleared the session")
+	}
+
+	rsp, err = c.Post(f.rp.URL+"/signout", "application/x-www-form-urlencoded", nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	if rsp.StatusCode != http.StatusFound || rsp.Header.Get("Location") != "/" {
 		t.Fatalf("got %d %q", rsp.StatusCode, rsp.Header.Get("Location"))
 	}

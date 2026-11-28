@@ -380,9 +380,18 @@ func (a *OIDCAuthenticator) SigninHandler() http.Handler {
 }
 
 // SignoutHandler returns an `http.Handler` that clears the local session. The provider's session is left intact.
+// Only POST requests are accepted so that a cross-site link or image cannot force a signout. Sessions are
+// stateless cookies, so a copy of the cookie remains valid until it expires.
 func (a *OIDCAuthenticator) SignoutHandler() http.Handler {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
+
+		if req.Method != http.MethodPost {
+			rsp.Header().Set("Allow", http.MethodPost)
+			http.Error(rsp, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+			return
+		}
+
 		a.session.Delete(rsp)
 		http.Redirect(rsp, req, a.signoutURI, http.StatusFound)
 	}

@@ -4,9 +4,12 @@ package fileserver
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/NYTimes/gziphandler"
 	"github.com/rs/cors"
@@ -90,8 +93,13 @@ func NewFileServerHandler(opts *FileServerOptions) (http.Handler, error) {
 		return nil, errors.New(msg)
 	}
 
-	http_root := http.Dir(abs_root)
-	fs_handler := http.FileServer(http_root)
+	root, err := os.OpenRoot(abs_root)
+
+	if err != nil {
+		return nil, err
+	}
+
+	fs_handler := http.FileServer(http.FS(&safeFS{root: root.FS()}))
 
 	if opts.EnableGzip {
 		fs_handler = gziphandler.GzipHandler(fs_handler)
@@ -99,12 +107,74 @@ func NewFileServerHandler(opts *FileServerOptions) (http.Handler, error) {
 
 	if opts.EnableCORS {
 
+		origins := make([]string, 0, len(opts.CORSOrigins))
+
+		for _, o := range opts.CORSOrigins {
+
+			o = strings.TrimSpace(o)
+
+			if o != "" {
+				origins = append(origins, o)
+			}
+		}
+
+		if len(origins) == 0 {
+			return nil, errors.New("CORS is enabled but no allowed origins were specified")
+		}
+
 		c := cors.New(cors.Options{
-			AllowedOrigins: opts.CORSOrigins,
+			AllowedOrigins: origins,
 		})
 
 		fs_handler = c.Handler(fs_handler)
 	}
 
 	return fs_handler, nil
+}
+
+// safeFS wraps a `fs.FS` rooted in an `os.Root` (which refuses paths, including symlinks, that escape the
+// root) so that dotfiles and directories without an index.html (which would be listed) are not served.
+type safeFS struct {
+	root fs.FS
+}
+
+func (s *safeFS) Open(name string) (fs.File, error) {
+
+	for _, part := range strings.Split(name, "/") {
+
+		if strings.HasPrefix(part, ".") && part != "." {
+			return nil, fs.ErrNotExist
+		}
+	}
+
+	f, err := s.root.Open(name)
+
+	if err != nil {
+
+		if errors.Is(err, fs.ErrPermission) {
+			return nil, err
+		}
+
+		// Includes paths that escape the root through a symlink.
+		return nil, fs.ErrNotExist
+	}
+
+	info, err := f.Stat()
+
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+
+	if info.IsDir() {
+
+		_, err := fs.Stat(s.root, path.Join(name, "index.html"))
+
+		if err != nil {
+			f.Close()
+			return nil, fs.ErrNotExist
+		}
+	}
+
+	return f, nil
 }

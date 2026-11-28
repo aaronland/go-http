@@ -139,6 +139,10 @@ func NewEncryptedCrumb(ctx context.Context, uri string) (Crumb, error) {
 		return nil, err
 	}
 
+	if ttl <= 0 {
+		return nil, errors.New("Invalid ttl= key, must be greater than zero")
+	}
+
 	cr := &EncryptedCrumb{
 		extra:     extra,
 		separator: separator,
@@ -231,20 +235,17 @@ func (cr *EncryptedCrumb) Validate(req *http.Request, enc_var string, extra ...s
 		return false, errors.New("Crumb mismatch")
 	}
 
-	if cr.ttl > 0 {
+	then, err := strconv.ParseInt(crumb_ts, 10, 64)
 
-		then, err := strconv.ParseInt(crumb_ts, 10, 64)
+	if err != nil {
+		return false, err
+	}
 
-		if err != nil {
-			return false, err
-		}
+	now := time.Now()
+	ts := now.Unix()
 
-		now := time.Now()
-		ts := now.Unix()
-
-		if ts-then > cr.ttl {
-			return false, errors.New("Crumb has expired")
-		}
+	if ts-then > cr.ttl {
+		return false, errors.New("Crumb has expired")
 	}
 
 	return true, nil

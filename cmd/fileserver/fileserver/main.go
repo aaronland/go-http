@@ -31,7 +31,7 @@ func main() {
 	enable_cors := flag.Bool("enable-cors", false, "Enable CORS headers on responses.")
 	enable_gzip := flag.Bool("enable-gzip", false, "Enable gzip-ed responses.")
 
-	cors_origins := flag.String("cors-origins", "*", "A comma-separated of origins to allow CORS requests from.")
+	cors_origins := flag.String("cors-origins", "", "A comma-separated of origins to allow CORS requests from. Required if -enable-cors is set.")
 
 	var mimetypes multi.KeyValueString
 	flag.Var(&mimetypes, "mimetype", "One or more key=value pairs mapping a file extension to a specific content (or mime) type to assign for that request")

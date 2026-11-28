@@ -72,6 +72,13 @@ func ensureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler http.Handler, bin
 
 		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 
+			if isCrossSite(req) {
+				err := Error(InvalidCrumb, fmt.Errorf("Cross-site request"))
+				fault.AssignError(req, err, http.StatusForbidden)
+				rsp.WriteHeader(http.StatusForbidden)
+				return
+			}
+
 			crumb_var, crumb_err := crumbFromRequest(req)
 
 			if crumb_err != nil {
@@ -144,6 +151,12 @@ func EnsureCrumbHandlerWithErrorHandlerAndBinder(cr Crumb, next_handler http.Han
 
 		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 
+			if isCrossSite(req) {
+				fault.AssignError(req, Error(InvalidCrumb, fmt.Errorf("Cross-site request")), http.StatusForbidden)
+				error_handler.ServeHTTP(rsp, req)
+				return
+			}
+
 			crumb_var, crumb_err := crumbFromRequest(req)
 
 			if crumb_err != nil {
@@ -192,6 +205,12 @@ func EnsureCrumbHandlerWithErrorHandlerAndBinder(cr Crumb, next_handler http.Han
 
 	h := http.HandlerFunc(fn)
 	return h
+}
+
+// isCrossSite returns true if the browser reports, via the `Sec-Fetch-Site` header, that 'req' was
+// initiated by a different site. This is defence in depth for crumbs that are not bound to a session.
+func isCrossSite(req *http.Request) bool {
+	return req.Header.Get("Sec-Fetch-Site") == "cross-site"
 }
 
 // CrumbHeader is the HTTP header that may be used to pass a crumb with PUT, PATCH and DELETE requests.

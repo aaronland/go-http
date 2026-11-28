@@ -136,5 +136,9 @@ encrypted:///?secret={SECRET}&extra={EXTRA}&ttl={TTL}&separator={SEPARATOR}
 | secret | An AES secret for encrypting the crumb. Must be 16, 24 or 32 bytes long. Crumbs are encrypted with AES-GCM. | yes |
 | extra | A string to include when generating crumb base | yes |
 | separator | A string to separate crumb parts with | yes |
-| ttl | Time to live (in seconds) | yes |
+| ttl | Time to live (in seconds). Must be greater than zero. | yes |
 | key | A string to prepend crumb base with. Default is to use the path of the current HTTP request | no |
+
+### Security notes
+
+By default crumbs are bound only to the request path (or `key`), the User-Agent and `extra`, not to a user or session. To bind crumbs to an account or session use `EnsureCrumbHandlerWithBinder` (or the `...AndBinder` variants) with a `BindFunc` that returns the account or session ID. Requests with unsafe methods that carry a `Sec-Fetch-Site: cross-site` header are rejected with a 403 before the crumb is checked.

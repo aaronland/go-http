@@ -16,7 +16,7 @@ go build -mod vendor -ldflags="-s -w" -o bin/fileserver cmd/fileserver/main.go
 $> ./bin/fileserver -h
 Usage of ./bin/fileserver:
   -cors-origins string
-    	A comma-separated of origins to allow CORS requests from. (default "*")
+    	A comma-separated of origins to allow CORS requests from. Required if -enable-cors is set.
   -enable-cors
     	Enable CORS headers on responses.
   -enable-gzip
@@ -38,7 +38,12 @@ $> make debug
 fileserver -root ./www \
 	-mimetype js=text/javascript \
 	-mimetype wasm=application/wasm \
-	-enable-cors
+	-enable-cors \
+	-cors-origins http://localhost:8080
 	
 2025/02/21 11:30:54 Serving ./www and listening for requests on http://localhost:8080
 ```
+
+#### Safe defaults
+
+Files are served from `-root` only. Paths that escape the root (including through symlinks), dotfiles and dot-directories (such as `.git` and `.env`), and directories without an `index.html` (no directory listings) all return a 404. `-enable-cors` requires `-cors-origins`; there is no wildcard default.
