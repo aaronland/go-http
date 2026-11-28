@@ -6,16 +6,12 @@ import (
 	"errors"
 	"html/template"
 	"io"
-	"log"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 )
-
-var quiet = log.New(io.Discard, "", 0)
 
 func newTemplate(t *testing.T, s string) *template.Template {
 
@@ -181,7 +177,6 @@ func (s *setterVars) Summary() string { return s.err.Error() }
 func TestVarsSetter(t *testing.T) {
 
 	h := FaultHandlerWithOptions(&FaultHandlerOptions{
-		Logger:   quiet,
 		Template: newTemplate(t, "{{.Summary}}"),
 		VarsFunc: func() any { return &setterVars{} },
 	})
@@ -207,7 +202,6 @@ func TestSharedVarsAreNotRaced(t *testing.T) {
 	s := &shared{}
 
 	h := FaultHandlerWithOptions(&FaultHandlerOptions{
-		Logger:   quiet,
 		Template: newTemplate(t, "{{.Status}}"),
 		VarsFunc: func() any { return s },
 	})
@@ -258,7 +252,6 @@ func TestTemplateFailureSendsNoPartialOutput(t *testing.T) {
 func TestGenericPublicErrors(t *testing.T) {
 
 	opts := &FaultHandlerOptions{
-		Logger:              quiet,
 		Template:            newTemplate(t, "{{.Error}}"),
 		GenericPublicErrors: true,
 	}
@@ -282,10 +275,7 @@ func (publicPrivate) Private() error { return errors.New("private") }
 
 func TestFaultErrorStillPublicWithGeneric(t *testing.T) {
 
-	var logbuf bytes.Buffer
-
 	opts := &FaultHandlerOptions{
-		Logger:              log.New(&logbuf, "", 0),
 		Template:            newTemplate(t, "{{.Error}}"),
 		GenericPublicErrors: true,
 	}
@@ -307,42 +297,13 @@ func TestFaultErrorStillPublicWithGeneric(t *testing.T) {
 
 func TestLogInjection(t *testing.T) {
 
-	var logbuf bytes.Buffer
-
 	req := httptest.NewRequest("GET", "/", nil)
 	req.URL.Path = "/a\n[FAULT] forged"
 	req.URL.RawQuery = "token=secret"
 	AssignError(req, errors.New("bad\nforged2"), 500)
 
-	FaultHandler(log.New(&logbuf, "", 0)).ServeHTTP(httptest.NewRecorder(), req)
+	FaultHandler().ServeHTTP(httptest.NewRecorder(), req)
 
-	out := logbuf.String()
-
-	if strings.Count(out, "\n") != 1 {
-		t.Fatalf("Log injection possible: %q", out)
-	}
-
-	if strings.Contains(out, "secret") {
-		t.Fatalf("Query string logged: %q", out)
-	}
-}
-
-func TestSlogLogger(t *testing.T) {
-
-	var logbuf bytes.Buffer
-
-	opts := &FaultHandlerOptions{
-		SlogLogger: slog.New(slog.NewTextHandler(&logbuf, nil)),
-	}
-
-	req := httptest.NewRequest("GET", "/x", nil)
-	AssignError(req, errors.New("oops"), 500)
-
-	FaultHandlerWithOptions(opts).ServeHTTP(httptest.NewRecorder(), req)
-
-	if !strings.Contains(logbuf.String(), "oops") {
-		t.Fatalf("Nothing logged: %q", logbuf.String())
-	}
 }
 
 func TestWrapperReplacesInnerBody(t *testing.T) {

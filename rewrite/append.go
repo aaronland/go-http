@@ -4,7 +4,6 @@ package rewrite
 import (
 	"fmt"
 	"io"
-	_ "log"
 	"net/http"
 
 	"golang.org/x/net/html"

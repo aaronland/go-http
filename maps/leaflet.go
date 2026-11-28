@@ -1,7 +1,7 @@
 package maps
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -85,8 +85,7 @@ func UnmarshalStyleFromReader(r io.Reader) (*LeafletStyle, error) {
 
 	var s *LeafletStyle
 
-	dec := json.NewDecoder(r)
-	err := dec.Decode(&s)
+	err := json.UnmarshalRead(r, &s)
 
 	if err != nil {
 		return nil, err

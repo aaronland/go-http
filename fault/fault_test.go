@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"log"
 	"net/http"
 	"testing"
 )
@@ -99,7 +98,6 @@ func TestFaultHandlerWithCustomVars(t *testing.T) {
 	}
 
 	opts := &FaultHandlerOptions{
-		Logger:   log.Default(),
 		Template: tpl,
 		VarsFunc: custom_func,
 	}

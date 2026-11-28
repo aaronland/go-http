@@ -769,17 +769,17 @@ func (a *OIDCAuthenticator) doJSON(req *http.Request, v interface{}) error {
 }
 
 func randomToken() string {
-	
+
 	b := make([]byte, 32)
-	
+
 	// crypto/rand.Read never returns an error on supported platforms (Go 1.24+); panic otherwise.
 
-	_, err := rand.Read(b);
-	
+	_, err := rand.Read(b)
+
 	if err != nil {
 		panic(err)
 	}
-	
+
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 

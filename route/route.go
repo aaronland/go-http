@@ -5,7 +5,6 @@ package route
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -14,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/aaronland/go-http/v4/slog"
 )
 
 // Regular expression to match "{label}" style wildcards in URL patterns.
@@ -177,7 +178,7 @@ func RouteHandlerWithOptions(opts *RouteHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
-		logger := slog.Default().With("path", req.URL.Path)
+		logger := slog.LoggerWithRequest(req, nil)
 
 		path := normalizePath(req)
 		host := stripPort(req.Host)
@@ -248,7 +249,7 @@ func RouteHandlerWithOptions(opts *RouteHandlerOptions) (http.Handler, error) {
 
 			sort.Strings(methods)
 
-			logger.Debug("Invalid method for route handler", "method", req.Method, "allow", methods)
+			logger.Debug("Invalid method for route handler", "allow", methods)
 			rsp.Header().Set("Allow", strings.Join(methods, ", "))
 			http.Error(rsp, "Method not allowed", http.StatusMethodNotAllowed)
 			return

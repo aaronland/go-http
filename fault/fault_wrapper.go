@@ -3,24 +3,20 @@ package fault
 import (
 	"fmt"
 	"html/template"
-	"log"
 	"net/http"
 )
 
 // FaultWrapper is a struct to make assigning `TemplatedFaultHandlerWrapper` instances easier.
 type FaultWrapper struct {
-	// logger is the *log.Logger instance that will be passed to the underlying `TemplatedFaultHandler`
-	logger *log.Logger
 	// template is the *template.Template instance that will be executed by the underlying `TemplatedFaultHandler`
 	template *template.Template
 }
 
 // NewFaultWrapper creates a new `FaultWrapper` instance.
-func NewFaultWrapper(logger *log.Logger, template *template.Template) *FaultWrapper {
+func NewFaultWrapper(template *template.Template) *FaultWrapper {
 
 	fw := &FaultWrapper{
 		template: template,
-		logger:   logger,
 	}
 
 	return fw
@@ -28,17 +24,16 @@ func NewFaultWrapper(logger *log.Logger, template *template.Template) *FaultWrap
 
 // HandleWithMux will wrap 'h' in a new `TemplatedFaultHandlerWrapper` middleware handler and then assign it to 'mux' with pattern 'uri'.
 func (fw *FaultWrapper) HandleWithMux(mux *http.ServeMux, uri string, h http.Handler) {
-	wr := TemplatedFaultHandlerWrapper(fw.logger, fw.template, h)
+	wr := TemplatedFaultHandlerWrapper(fw.template, h)
 	mux.Handle(uri, wr)
 }
 
 // TemplatedFaultHandlerWrapper will return a middleware `http.Handler` that when invoked will serve 'h'
 // and if the response status code is >= `http.StatusBadRequest` (400) will serve a new fault handler
 // using 't' and 'l'.
-func TemplatedFaultHandlerWrapper(l *log.Logger, t *template.Template, h http.Handler) http.Handler {
+func TemplatedFaultHandlerWrapper(t *template.Template, h http.Handler) http.Handler {
 
 	opts := &FaultHandlerOptions{
-		Logger:   l,
 		Template: t,
 		VarsFunc: defaultFaultHandlerVars,
 	}

@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log/slog"
 	"net/http"
 	"path"
 	"strings"
 	"sync"
 
+	"github.com/aaronland/go-http/v4/slog"
 	"github.com/tdewolff/minify/v2"
 )
 
@@ -88,10 +88,12 @@ func (h *rollupHandler) ServeHTTP(rsp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	logger := slog.LoggerWithRequest(req, nil)
+
 	entry, err := h.entry(fname, files)
 
 	if err != nil {
-		slog.Error("Failed to build rollup", "name", fname, "error", err)
+		logger.Error("Failed to build rollup", "name", fname, "error", err)
 		http.Error(rsp, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -119,7 +121,7 @@ func (h *rollupHandler) ServeHTTP(rsp http.ResponseWriter, req *http.Request) {
 	_, err = rsp.Write(entry.body)
 
 	if err != nil {
-		slog.Debug("Failed to write rollup", "name", fname, "error", err)
+		logger.Debug("Failed to write rollup", "name", fname, "error", err)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"log"
 	"net/http"
 	"testing"
 )
@@ -34,15 +33,13 @@ func errorHandler() http.Handler {
 
 func TestFaultHandlerWrapper(t *testing.T) {
 
-	logger := log.Default()
-
 	fault_t, err := template.New("fault").Parse(`{{ .Status }} {{ .Error }}`)
 
 	if err != nil {
 		t.Fatalf("Failed to parse template, %v", err)
 	}
 
-	fw := NewFaultWrapper(logger, fault_t)
+	fw := NewFaultWrapper(fault_t)
 
 	mux := http.NewServeMux()
 

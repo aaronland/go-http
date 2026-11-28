@@ -8,21 +8,21 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
-	"log"
-	"log/slog"
 	"net/http"
 	"reflect"
+
+	"github.com/aaronland/go-http/v4/slog"
 )
 
 // ErrorKey is the name of the legacy string key for assigning `error` values to a `context.Context` instance.
 //
 // Deprecated: use `AssignError` and `RetrieveError`. The value is still assigned for backwards compatibility.
-const ErrorKey string = "github.com/sfomuseum/go-http-fault#error"
+const ErrorKey string = "github.com/aaronland/go-http/v4/fault#error"
 
 // StatusKey is the name of the legacy string key for assigning status code values to a `context.Context` instance.
 //
 // Deprecated: use `AssignError` and `RetrieveError`. The value is still assigned for backwards compatibility.
-const StatusKey string = "github.com/sfomuseum/go-http-fault#status"
+const StatusKey string = "github.com/aaronland/go-http/v4/fault#status"
 
 type contextKey int
 
@@ -33,11 +33,6 @@ const (
 
 // FaultHandlerOptions is a struct containing configuration options for the `FaultHandlerWithOptions` method.
 type FaultHandlerOptions struct {
-	// Logger is a custom `log.Logger` instance used for logging and feedback. If nil (and `SlogLogger` is
-	// also nil) `log.Default()` is used.
-	Logger *log.Logger
-	// SlogLogger is an optional `log/slog.Logger`. If set it is used instead of `Logger`.
-	SlogLogger *slog.Logger
 	// Template is an optional `html/template.Template` to use for reporting errors.
 	Template *template.Template
 	// VarsFunc is a `FaultHandlerVarsFunc` used to derive variables passed to templates. If nil and `Template`
@@ -221,10 +216,9 @@ func RetrieveError(req *http.Request) (int, error) {
 }
 
 // FaultHandler returns a `http.Handler` instance for handling errors in a web application.
-func FaultHandler(l *log.Logger) http.Handler {
+func FaultHandler() http.Handler {
 
 	opts := &FaultHandlerOptions{
-		Logger:   l,
 		Template: nil,
 		VarsFunc: nil, // unnecessary because no template
 	}
@@ -234,10 +228,9 @@ func FaultHandler(l *log.Logger) http.Handler {
 
 // TemplatedFaultHandler returns a `http.Handler` instance for handling errors in a web application
 // with a custom HTML template.
-func TemplatedFaultHandler(l *log.Logger, t *template.Template) http.Handler {
+func TemplatedFaultHandler(t *template.Template) http.Handler {
 
 	opts := &FaultHandlerOptions{
-		Logger:   l,
 		Template: t,
 		VarsFunc: defaultFaultHandlerVars,
 	}
@@ -249,18 +242,8 @@ func TemplatedFaultHandler(l *log.Logger, t *template.Template) http.Handler {
 // URL path is logged, not the query string, which may contain secrets.
 func logFault(opts *FaultHandlerOptions, req *http.Request, msg string) {
 
-	path := ""
-
-	if req.URL != nil {
-		path = req.URL.Path
-	}
-
-	if opts.SlogLogger != nil {
-		opts.SlogLogger.Error("fault", "remote_addr", req.RemoteAddr, "method", req.Method, "path", path, "proto", req.Proto, "error", msg)
-		return
-	}
-
-	opts.Logger.Printf("[FAULT] addr=%q method=%q path=%q proto=%q error=%q", req.RemoteAddr, req.Method, path, req.Proto, msg)
+	logger := slog.LoggerWithRequest(req, nil)
+	logger.Error("Fault handler", "error", msg)
 }
 
 // FaultHandlerWithOptions returns a `http.Handler` for handling errors in a web application. It will retrieve
@@ -274,10 +257,6 @@ func FaultHandlerWithOptions(opts *FaultHandlerOptions) http.Handler {
 
 	if opts != nil {
 		o = *opts
-	}
-
-	if o.Logger == nil {
-		o.Logger = log.Default()
 	}
 
 	if o.Template != nil && o.VarsFunc == nil {
