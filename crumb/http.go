@@ -275,7 +275,7 @@ func NewCrumbRewriteFunc(crumb_var string) rewrite.RewriteHTMLFunc {
 			crumb_key := "data-crumb"
 			crumb_value := crumb_var
 
-			crumb_attr := html.Attribute{crumb_ns, crumb_key, crumb_value}
+			crumb_attr := html.Attribute{Namespace: crumb_ns, Key: crumb_key, Val: crumb_value}
 			n.Attr = append(n.Attr, crumb_attr)
 		}
 
@@ -284,10 +284,10 @@ func NewCrumbRewriteFunc(crumb_var string) rewrite.RewriteHTMLFunc {
 			ns := ""
 
 			attrs := []html.Attribute{
-				html.Attribute{ns, "type", "hidden"},
-				html.Attribute{ns, "id", "crumb"},
-				html.Attribute{ns, "name", "crumb"},
-				html.Attribute{ns, "value", crumb_var},
+				html.Attribute{Namespace: ns, Key: "type", Val: "hidden"},
+				html.Attribute{Namespace: ns, Key: "id", Val: "crumb"},
+				html.Attribute{Namespace: ns, Key: "name", Val: "crumb"},
+				html.Attribute{Namespace: ns, Key: "value", Val: crumb_var},
 			}
 
 			i := &html.Node{

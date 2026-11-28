@@ -39,9 +39,9 @@ func AppendResourcesHandler(previous_handler http.Handler, opts *AppendResources
 			}
 
 			for _, css := range opts.Stylesheets {
-				link_type := html.Attribute{"", "type", "text/css"}
-				link_rel := html.Attribute{"", "rel", "stylesheet"}
-				link_href := html.Attribute{"", "href", css}
+				link_type := html.Attribute{Namespace: "", Key: "type", Val: "text/css"}
+				link_rel := html.Attribute{Namespace: "", Key: "rel", Val: "stylesheet"}
+				link_href := html.Attribute{Namespace: "", Key: "href", Val: css}
 
 				link := html.Node{
 					Type:      html.ElementNode,
@@ -63,7 +63,7 @@ func AppendResourcesHandler(previous_handler http.Handler, opts *AppendResources
 				data_key := fmt.Sprintf("data-%s", k)
 				data_value := v
 
-				data_attr := html.Attribute{data_ns, data_key, data_value}
+				data_attr := html.Attribute{Namespace: data_ns, Key: data_key, Val: data_value}
 				n.Attr = append(n.Attr, data_attr)
 			}
 
@@ -88,8 +88,8 @@ func appendJS(n *html.Node, opts *AppendResourcesOptions) {
 
 	for _, js := range opts.JavaScript {
 
-		script_type := html.Attribute{"", "type", "text/javascript"}
-		script_src := html.Attribute{"", "src", js}
+		script_type := html.Attribute{Namespace: "", Key: "type", Val: "text/javascript"}
+		script_src := html.Attribute{Namespace: "", Key: "src", Val: js}
 
 		script := html.Node{
 			Type:      html.ElementNode,

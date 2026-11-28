@@ -42,10 +42,10 @@ func AppendOpenSearchPluginsHandler(next http.Handler, plugins map[string]*OpenS
 
 			for uri, d := range plugins {
 
-				link_rel := html.Attribute{"", "rel", "search"}
-				link_type := html.Attribute{"", "type", OPENSEARCH_CONTENT_TYPE}
-				link_href := html.Attribute{"", "href", uri}
-				link_title := html.Attribute{"", "title", d.ShortName}
+				link_rel := html.Attribute{Namespace: "", Key: "rel", Val: "search"}
+				link_type := html.Attribute{Namespace: "", Key: "type", Val: OPENSEARCH_CONTENT_TYPE}
+				link_href := html.Attribute{Namespace: "", Key: "href", Val: uri}
+				link_title := html.Attribute{Namespace: "", Key: "title", Val: d.ShortName}
 
 				link := html.Node{
 					Type:      html.ElementNode,
