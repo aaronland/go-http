@@ -247,7 +247,7 @@ func logFault(opts *FaultHandlerOptions, req *http.Request, msg string) {
 }
 
 // FaultHandlerWithOptions returns a `http.Handler` for handling errors in a web application. It will retrieve
-// any "public" and "private" errors that have been recorded and log the private error to 'opts.Logger'. If 'opts.Template' is
+// any "public" and "private" errors that have been recorded and log the private error using `go-http/v4/slog`. If 'opts.Template' is
 // defined it will be executed and passed the "public" error and status as template variables. The response
 // has the status code assigned with `AssignError` (or 500 if that value is outside the range 100-999 accepted by `net/http`).
 func FaultHandlerWithOptions(opts *FaultHandlerOptions) http.Handler {

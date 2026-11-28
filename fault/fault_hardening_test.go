@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"html/template"
-	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,7 +30,7 @@ func TestTemplatedHandlerSetsStatusAndHeaders(t *testing.T) {
 	AssignError(req, errors.New("boom"), http.StatusNotFound)
 
 	rec := httptest.NewRecorder()
-	TemplatedFaultHandler(quiet, newTemplate(t, "ERR {{.Status}} {{.Error}}")).ServeHTTP(rec, req)
+	TemplatedFaultHandler(newTemplate(t, "ERR {{.Status}} {{.Error}}")).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("Unexpected status %d", rec.Code)
@@ -57,7 +57,7 @@ func TestInvalidStatusBecomes500(t *testing.T) {
 		AssignError(req, errors.New("x"), status)
 
 		rec := httptest.NewRecorder()
-		FaultHandler(quiet).ServeHTTP(rec, req)
+		FaultHandler().ServeHTTP(rec, req)
 
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("Status %d: got %d", status, rec.Code)
@@ -68,7 +68,7 @@ func TestInvalidStatusBecomes500(t *testing.T) {
 func TestNilOptionsDoNotPanic(t *testing.T) {
 
 	handlers := []http.Handler{
-		FaultHandler(nil),
+		FaultHandler(),
 		FaultHandlerWithOptions(nil),
 		FaultHandlerWithOptions(&FaultHandlerOptions{Template: newTemplate(t, "{{.Status}}")}),
 	}
@@ -145,7 +145,6 @@ func TestVarsValidation(t *testing.T) {
 		v := v
 
 		h := FaultHandlerWithOptions(&FaultHandlerOptions{
-			Logger:   quiet,
 			Template: newTemplate(t, "x"),
 			VarsFunc: func() any { return v },
 		})
@@ -238,7 +237,7 @@ func TestTemplateFailureSendsNoPartialOutput(t *testing.T) {
 	AssignError(req, errors.New("x"), 500)
 
 	rec := httptest.NewRecorder()
-	TemplatedFaultHandler(quiet, tpl).ServeHTTP(rec, req)
+	TemplatedFaultHandler(tpl).ServeHTTP(rec, req)
 
 	if strings.Contains(rec.Body.String(), "partial") {
 		t.Fatalf("Partial output sent: %q", rec.Body.String())
@@ -274,6 +273,12 @@ func (publicPrivate) Public() error  { return errors.New("public") }
 func (publicPrivate) Private() error { return errors.New("private") }
 
 func TestFaultErrorStillPublicWithGeneric(t *testing.T) {
+
+	var logbuf bytes.Buffer
+
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logbuf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
 
 	opts := &FaultHandlerOptions{
 		Template:            newTemplate(t, "{{.Error}}"),
@@ -317,7 +322,7 @@ func TestWrapperReplacesInnerBody(t *testing.T) {
 	})
 
 	rec := httptest.NewRecorder()
-	TemplatedFaultHandlerWrapper(quiet, tpl, inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	TemplatedFaultHandlerWrapper(tpl, inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 
 	if rec.Code != 404 || rec.Body.String() != "ERR 404" {
 		t.Fatalf("Unexpected %d %q", rec.Code, rec.Body.String())
@@ -337,7 +342,7 @@ func TestWrapperWithoutAssignedError(t *testing.T) {
 	})
 
 	rec := httptest.NewRecorder()
-	TemplatedFaultHandlerWrapper(quiet, tpl, inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	TemplatedFaultHandlerWrapper(tpl, inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 
 	if rec.Code != 404 || rec.Body.String() != "ERR 404 Not Found" {
 		t.Fatalf("Unexpected %d %q", rec.Code, rec.Body.String())
@@ -352,7 +357,7 @@ func TestWrapperPassesThroughSuccess(t *testing.T) {
 	})
 
 	rec := httptest.NewRecorder()
-	TemplatedFaultHandlerWrapper(quiet, newTemplate(t, "x"), inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	TemplatedFaultHandlerWrapper(newTemplate(t, "x"), inner).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 
 	if rec.Code != 201 || rec.Body.String() != "ok" {
 		t.Fatalf("Unexpected %d %q", rec.Code, rec.Body.String())
