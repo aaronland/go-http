@@ -71,4 +71,6 @@ h, err := route.RouteHandlerWithOptions(&route.RouteHandlerOptions{
 
 ## Notes
 
+Before matching any route, requests with dot segments (`.` or `..`) or repeated slashes in the decoded URL path receive HTTP 400. This applies to every method and both end-anchoring modes, including percent-encoded forms of those paths. It prevents a downstream handler from cleaning a path into a protected route after an unprotected fallback has already been selected. Canonical paths with a trailing slash remain valid. Escaped slashes retain their segment semantics during matching, but receive HTTP 400 if decoding them would select a more-specific route (for example, `/private%2freport.txt` when `/private/` is protected).
+
 This is a regular expression based implementation and not a clone of the one in `net/http`, so unusual patterns may behave differently.

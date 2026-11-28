@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -147,6 +148,9 @@ func (r *route) allows(method string) bool {
 // restricted to other methods the response is a 405 with an "Allow" header. This is a regular expression based
 // implementation, not a clone of the one in [net/http], so unusual patterns may behave differently. Patterns are
 // parsed and validated once, when the handler is created, and an invalid pattern is returned as an error.
+// Requests whose decoded paths contain dot segments or repeated slashes are rejected with HTTP 400
+// before dispatch, so downstream path cleaning cannot bypass route-specific handlers.
+// Escaped slashes are also rejected if decoding them would select a more specific route.
 func RouteHandlerWithOptions(opts *RouteHandlerOptions) (http.Handler, error) {
 
 	if opts == nil {
@@ -180,8 +184,29 @@ func RouteHandlerWithOptions(opts *RouteHandlerOptions) (http.Handler, error) {
 
 		logger := slog.LoggerWithRequest(req, nil)
 
+		if !isCanonicalPath(req.URL.Path) {
+			logger.Warn("Reject noncanonical request path")
+			http.Error(rsp, "Noncanonical request path", http.StatusBadRequest)
+			return
+		}
+
 		path := normalizePath(req)
 		host := stripPort(req.Host)
+
+		var decoded_route *route
+
+		if strings.Contains(path, slash_placeholder) {
+			for _, r := range routes {
+				if r.host != "" && r.host != host {
+					continue
+				}
+
+				if r.re.MatchString(req.URL.Path) {
+					decoded_route = r
+					break
+				}
+			}
+		}
 
 		allowed := make(map[string]bool)
 
@@ -204,6 +229,12 @@ func RouteHandlerWithOptions(opts *RouteHandlerOptions) (http.Handler, error) {
 
 			if blocked && r.path != blocked_path {
 				continue
+			}
+
+			if decoded_route != nil && moreSpecific(decoded_route, r) {
+				logger.Warn("Reject ambiguous escaped slash in request path")
+				http.Error(rsp, "Ambiguous request path", http.StatusBadRequest)
+				return
 			}
 
 			if !r.allows(req.Method) {
@@ -461,6 +492,21 @@ func moreSpecific(a, b *route) bool {
 	}
 
 	return a.pattern < b.pattern
+}
+
+func isCanonicalPath(request_path string) bool {
+
+	if request_path == "" {
+		return true
+	}
+
+	clean := path.Clean(request_path)
+
+	if clean != "/" && strings.HasSuffix(request_path, "/") {
+		clean += "/"
+	}
+
+	return strings.HasPrefix(request_path, "/") && request_path == clean
 }
 
 // normalizePath returns the request path with each segment unescaped, except that an escaped slash is

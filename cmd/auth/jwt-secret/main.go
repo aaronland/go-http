@@ -4,36 +4,43 @@ package main
 import (
 	"flag"
 	"fmt"
-	"math/rand/v2"
-	"time"
+	"log"
+
+	"github.com/aaronland/go-string/random"
 )
 
 const charset = "abcdefghijklmnopqrstuvwxyz" +
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" +
 	"-_"
 
-var seededRand *rand.Rand = rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().UnixNano()*2)))
+// String returns a cryptographically random string of 'length' characters drawn from the default character set.
+func String(length int) (string, error) {
+	b, err := random.Bytes(length)
 
-// StringWithCharset returns a random string of 'length' characters drawn from 'charset'.
-func StringWithCharset(length int, charset string) string {
-	b := make([]byte, length)
-	for i := range b {
-		b[i] = charset[seededRand.IntN(len(charset))]
+	if err != nil {
+		return "", fmt.Errorf("Failed to generate signing secret, %w", err)
 	}
-	return string(b)
-}
 
-// String returns a random string of 'length' characters drawn from the default character set.
-func String(length int) string {
-	return StringWithCharset(length, charset)
+	// The 64-character alphabet divides 256 evenly, so this mapping is unbiased.
+	for i, v := range b {
+		b[i] = charset[int(v)%len(charset)]
+	}
+
+	return string(b), nil
 }
 
 func main() {
 
 	var length int
 
-	flag.IntVar(&length, "length", 256, "...")
+	flag.IntVar(&length, "length", 256, "Number of characters in the signing secret (1 to 1048576).")
 	flag.Parse()
 
-	fmt.Printf("%s", String(length))
+	secret, err := String(length)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("%s", secret)
 }
