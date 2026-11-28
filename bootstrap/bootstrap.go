@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/aaronland/go-http/v4/bootstrap/static"
+	"github.com/aaronland/go-http/v4/rewrite"
 	"github.com/aaronland/go-http/v4/rollup"
 	aa_static "github.com/aaronland/go-http/v4/static"
 )
@@ -48,31 +49,45 @@ func (opts *BootstrapOptions) EnableJavascript() {
 // AppendResourcesHandler will rewrite any HTML produced by previous handler to include the necessary markup to load Bootstrap JavaScript files and related assets.
 func AppendResourcesHandler(next http.Handler, opts *BootstrapOptions) http.Handler {
 
-	static_opts := aa_static.DefaultResourcesOptions()
-	static_opts.AppendJavaScriptAtEOF = opts.AppendJavaScriptAtEOF
-
-	static_opts.CSS = opts.CSS
-	static_opts.JS = opts.JS
+	css := opts.CSS
+	js := opts.JS
 
 	if opts.RollupAssets {
 
 		if len(opts.CSS) > 1 {
-
-			static_opts.CSS = []string{
-				"/css/bootstrap.rollup.css",
-			}
+			css = []string{"/css/bootstrap.rollup.css"}
 		}
 
 		if len(opts.JS) > 1 {
-
-			static_opts.JS = []string{
-				"/javascript/bootstrap.rollup.js",
-			}
+			js = []string{"/javascript/bootstrap.rollup.js"}
 		}
-
 	}
 
-	return aa_static.AppendResourcesHandlerWithPrefix(next, static_opts, opts.Prefix)
+	rewrite_opts := &rewrite.AppendResourcesOptions{
+		JavaScript:            prefixPaths(opts.Prefix, js),
+		Stylesheets:           prefixPaths(opts.Prefix, css),
+		AppendJavaScriptAtEOF: opts.AppendJavaScriptAtEOF,
+	}
+
+	return rewrite.AppendResourcesHandler(next, rewrite_opts)
+}
+
+// prefixPaths returns a copy of 'paths' with 'prefix' prepended to each item.
+func prefixPaths(prefix string, paths []string) []string {
+
+	prefix = strings.TrimRight(prefix, "/")
+	prefixed := make([]string, len(paths))
+
+	for i, p := range paths {
+
+		if prefix != "" {
+			p = prefix + "/" + strings.TrimLeft(p, "/")
+		}
+
+		prefixed[i] = p
+	}
+
+	return prefixed
 }
 
 // AppendAssetHandlers appends handlers for the embedded Bootstrap assets to 'mux'. If 'opts.RollupAssets'
