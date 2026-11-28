@@ -4,7 +4,7 @@ Go package for deriving [log/slog](https://pkg.go.dev/log/slog) loggers decorate
 
 ## Functions
 
-* `LoggerWithRequest(req, logger)` returns a `*slog.Logger` with the following keys set: `method`, `user agent`, `accept`, `path`, `remote addr` and `user ip`. If `logger` is `nil` the default `slog` logger is used. In that case each key is only added the first time it is seen by the process.
+* `LoggerWithRequest(req, logger)` returns a `*slog.Logger` with the following keys set: `method`, `user agent`, `accept`, `path`, `remote addr` and `user ip`. If `logger` is `nil` the default `slog` logger is used. If `logger` was itself returned by `LoggerWithRequest` (or derived from one with `With` / `WithGroup`) the request keys are replaced rather than repeated, and anything added since is kept.
 * `ReadUserIP(req)` returns the value of the `X-Real-Ip` header, then the `X-Forwarded-For` header and finally the request's remote address.
 
 Both headers can be set by the client, so treat `user ip` as informational unless you are behind a proxy that overwrites them.

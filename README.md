@@ -1,20 +1,23 @@
 # go-http
 
 Opinionated package of wrapper, helper and utility functions for working with HTTP-related services.
-
 ## Documentation
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/aaronland/go-http.svg)](https://pkg.go.dev/github.com/aaronland/go-http/v4)
+## Motivation
 
-Documentation remains incomplete despite this being a "v4" release. Documentation, such as it is, can be found in the individual sub-packages.
+There are many wrapper libraries for working with HTTP-related services. This one is mine. It is NOT comprehensive and instead reflects those services which occupy my time or have done so in the past. This is also NOT a "framework". It is a collection of packages and methods designed with "composability" in mind.
 
+## Tools
+
+The [cmd](cmd) directory contains example programs and command line tools. Build the command line tools with `make cli`.
 ## Packages
 
 Top-level packages. Each has its own README with more detail.
 
 | Package | Description |
 | --- | --- |
-| [auth](auth) | A common interface for enforcing authentication in HTTP handlers, with JWT, OpenID Connect, shared secret, `null` (always unauthenticated) and `none` (always allowed) implementations. |
+| [auth](auth) | A common interface for enforcing authentication in HTTP handlers, with JWT, OpenID Connect, shared secret, `null` (always allowed) and `none` (never allowed) implementations. |
 | [bootstrap](bootstrap) | Middleware and handlers for serving embedded [Bootstrap](https://getbootstrap.com) assets and adding references to them to HTML output. |
 | [cookie](cookie) | A common interface for reading and writing HTTP cookies, including encrypted cookies. |
 | [crumb](crumb) | Generating and validating HTTP crumbs (CSRF tokens), with middleware for assigning and checking them. |
@@ -31,9 +34,3 @@ Top-level packages. Each has its own README with more detail.
 | [slog](slog) | Helpers for deriving `log/slog` loggers decorated with details of HTTP requests. |
 | [static](static) | Handlers for serving static assets from an `fs.FS` and for appending references to those assets to HTML output. |
 | [wellknown](wellknown) | Packages for working with well-known URIs. Currently [webfinger](wellknown/webfinger), which defines WebFinger response types. |
-
-The [cmd](cmd) directory contains example programs and command line tools. Build the command line tools with `make cli`.
-
-## Motivation
-
-There are many wrapper libraries for working with HTTP-related services. This one is mine. It is NOT comprehensive and instead reflects those services which occupy my time or have done so in the past. This is also NOT a "framework". It is a collection of packages and methods designed with "composability" in mind.

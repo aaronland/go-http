@@ -13,6 +13,7 @@ import (
 const testJWTSecret = "s3cr3t-for-tests"
 
 func signToken(t *testing.T, method jwt.SigningMethod, key any, claims JWTAuthenticatorClaims) string {
+
 	t.Helper()
 
 	s, err := jwt.NewWithClaims(method, claims).SignedString(key)
@@ -25,6 +26,7 @@ func signToken(t *testing.T, method jwt.SigningMethod, key any, claims JWTAuthen
 }
 
 func validClaims() JWTAuthenticatorClaims {
+
 	return JWTAuthenticatorClaims{
 		AccountId:   "123",
 		AccountName: "test",
@@ -68,6 +70,7 @@ func TestJWTAuthenticatorHeaders(t *testing.T) {
 	}
 
 	for _, tc := range tests {
+
 		t.Run(tc.name, func(t *testing.T) {
 
 			a := newTestJWTAuthenticator(t, tc.uri)

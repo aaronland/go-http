@@ -6,10 +6,9 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
-	"log/slog"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/aaronland/go-http/v4/cookie"
+	"github.com/aaronland/go-http/v4/slog"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -144,6 +144,12 @@ func NewOIDCAuthenticator(ctx context.Context, uri string) (Authenticator, error
 		return nil, fmt.Errorf("cookie_secret must be exactly 32 bytes")
 	}
 
+	iu, err := url.Parse(issuer)
+
+	if err != nil || iu.Scheme == "" || iu.Host == "" {
+		return nil, fmt.Errorf("Invalid issuer, must be an absolute URL")
+	}
+
 	ru, err := url.Parse(redirect_uri)
 
 	if err != nil {
@@ -188,11 +194,17 @@ func NewOIDCAuthenticator(ctx context.Context, uri string) (Authenticator, error
 	}
 
 	new_cookie := func(n string) (cookie.Cookie, error) {
-		cu := url.Values{}
-		cu.Set("name", n)
-		cu.Set("secret", secret)
-		cu.Set("salt", salt)
-		return cookie.NewEncryptedCookie(ctx, "encrypted://?"+cu.Encode())
+
+		c_params := url.Values{}
+		c_params.Set("name", n)
+		c_params.Set("secret", secret)
+		c_params.Set("salt", salt)
+
+		c_uri := url.URL{}
+		c_uri.Scheme = "encrypted"
+		c_uri.RawQuery = c_params.Encode()
+
+		return cookie.NewEncryptedCookie(ctx, c_uri.String())
 	}
 
 	session, err := new_cookie(name)
@@ -259,19 +271,31 @@ func (a *OIDCAuthenticator) WrapHandler(next http.Handler) http.Handler {
 // GetAccountForRequest returns the `Account` for the session cookie in 'req' or a `NotLoggedIn` error.
 func (a *OIDCAuthenticator) GetAccountForRequest(req *http.Request) (Account, error) {
 
+	logger := slog.LoggerWithRequest(req, nil)
+
 	v, err := readCookie(a.session, req)
 
 	if err != nil {
+		logger.Error("Failed to read OIDC session cookie", "error", err)
 		return nil, NotLoggedIn{}
 	}
 
 	var acc OIDCAccount
 
-	if err := json.Unmarshal([]byte(v), &acc); err != nil {
+	err = json.Unmarshal([]byte(v), &acc)
+
+	if err != nil {
+		logger.Error("Failed to decode OIDC session cookie", "error", err)
 		return nil, NotLoggedIn{}
 	}
 
-	if acc.Subject == "" || time.Now().Unix() >= acc.Expires {
+	if acc.Subject == "" {
+		logger.Error("OIDC account missing subject")
+		return nil, NotLoggedIn{}
+	}
+
+	if time.Now().Unix() >= acc.Expires {
+		logger.Error("OIDC account is expired")
 		return nil, NotLoggedIn{}
 	}
 
@@ -283,9 +307,12 @@ func (a *OIDCAuthenticator) SigninHandler() http.Handler {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
+		logger := slog.LoggerWithRequest(req, nil)
+
 		disc, err := a.discover(req.Context())
 
 		if err != nil {
+			logger.Error("Failed to contact OIDC identity provider", "error", err)
 			http.Error(rsp, "Failed to contact identity provider", http.StatusBadGateway)
 			return
 		}
@@ -313,30 +340,40 @@ func (a *OIDCAuthenticator) SigninHandler() http.Handler {
 			SameSite: http.SameSiteLaxMode,
 		}
 
-		if err := a.transient.SetStringWithCookie(rsp, string(body), ck); err != nil {
+		err = a.transient.SetStringWithCookie(rsp, string(body), ck)
+
+		if err != nil {
+			logger.Error("Failed to start OIDC sign-in", "error", err)
 			http.Error(rsp, "Failed to start sign-in", http.StatusInternalServerError)
 			return
 		}
 
 		hash := sha256.Sum256([]byte(t.Verifier))
 
-		params := url.Values{}
-		params.Set("response_type", "code")
-		params.Set("client_id", a.clientID)
-		params.Set("redirect_uri", a.redirectURI)
-		params.Set("scope", a.scope)
-		params.Set("state", t.State)
-		params.Set("nonce", t.Nonce)
-		params.Set("code_challenge", base64.RawURLEncoding.EncodeToString(hash[:]))
-		params.Set("code_challenge_method", "S256")
+		a_uri, err := url.Parse(disc.AuthorizationEndpoint)
 
-		sep := "?"
-
-		if strings.Contains(disc.AuthorizationEndpoint, "?") {
-			sep = "&"
+		if err != nil {
+			logger.Error("Invalid authorization endpoint", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
 		}
 
-		http.Redirect(rsp, req, disc.AuthorizationEndpoint+sep+params.Encode(), http.StatusFound)
+		// Start from any parameters already present on the endpoint and Set (not Add)
+		// ours so that nothing is duplicated.
+		a_params := a_uri.Query()
+		a_params.Set("response_type", "code")
+		a_params.Set("client_id", a.clientID)
+		a_params.Set("redirect_uri", a.redirectURI)
+		a_params.Set("scope", a.scope)
+		a_params.Set("state", t.State)
+		a_params.Set("nonce", t.Nonce)
+		a_params.Set("code_challenge", base64.RawURLEncoding.EncodeToString(hash[:]))
+		a_params.Set("code_challenge_method", "S256")
+
+		a_uri.RawQuery = a_params.Encode()
+		a_uri.Fragment = ""
+
+		http.Redirect(rsp, req, a_uri.String(), http.StatusFound)
 	}
 
 	return http.HandlerFunc(fn)
@@ -371,6 +408,8 @@ func (a *OIDCAuthenticator) SignupHandler() http.Handler {
 
 func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request) {
 
+	logger := slog.LoggerWithRequest(req, nil)
+
 	ctx := req.Context()
 	q := req.URL.Query()
 
@@ -380,20 +419,32 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 	a.transient.Delete(rsp)
 
 	if err != nil {
+		logger.Error("Missing or expired sign-in state", "error", err)
 		http.Error(rsp, "Missing or expired sign-in state", http.StatusBadRequest)
 		return
 	}
 
 	var t oidcTransient
 
-	if err := json.Unmarshal([]byte(v), &t); err != nil || t.State == "" || q.Get("state") != t.State {
+	err = json.Unmarshal([]byte(v), &t)
+
+	if err != nil {
+		logger.Error("Failed to unmarshal sign-in state", "error", err)
 		http.Error(rsp, "Invalid state", http.StatusBadRequest)
 		return
 	}
 
-	if e := q.Get("error"); e != "" {
+	if t.State == "" || q.Get("state") != t.State {
+		logger.Error("Invalid sign-in state", "state", t.State)
+		http.Error(rsp, "Invalid state", http.StatusBadRequest)
+		return
+	}
+
+	e := q.Get("error")
+
+	if e != "" {
 		// Don't reflect the provider-supplied (attacker controlled) value back to the client.
-		slog.Error("OIDC sign-in failed", "error", e)
+		logger.Error("OIDC sign-in failed", "error", e)
 		http.Error(rsp, "Sign-in failed", http.StatusForbidden)
 		return
 	}
@@ -401,6 +452,7 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 	code := q.Get("code")
 
 	if code == "" {
+		logger.Error("Missing OIDC code")
 		http.Error(rsp, "Missing code", http.StatusBadRequest)
 		return
 	}
@@ -408,6 +460,7 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 	disc, err := a.discover(ctx)
 
 	if err != nil {
+		logger.Error("Failed to contact OIDC identity provider", "error", err)
 		http.Error(rsp, "Failed to contact identity provider", http.StatusBadGateway)
 		return
 	}
@@ -415,6 +468,7 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 	id_token, access_token, err := a.exchange(ctx, disc, code, t.Verifier)
 
 	if err != nil {
+		logger.Error("Failed to exchange OIDC code", "error", err)
 		http.Error(rsp, "Failed to exchange code", http.StatusBadGateway)
 		return
 	}
@@ -422,6 +476,7 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 	claims, err := a.verifyIDToken(ctx, disc, id_token, t.Nonce)
 
 	if err != nil {
+		logger.Error("Failed to verify OIDC token", "error", err)
 		http.Error(rsp, "Invalid ID token", http.StatusForbidden)
 		return
 	}
@@ -460,7 +515,10 @@ func (a *OIDCAuthenticator) callback(rsp http.ResponseWriter, req *http.Request)
 		SameSite: http.SameSiteLaxMode,
 	}
 
-	if err := a.session.SetStringWithCookie(rsp, string(body), ck); err != nil {
+	err = a.session.SetStringWithCookie(rsp, string(body), ck)
+
+	if err != nil {
+		logger.Error("Failed to set session cookie", "error", err)
 		http.Error(rsp, "Failed to create session", http.StatusInternalServerError)
 		return
 	}
@@ -484,10 +542,20 @@ func (a *OIDCAuthenticator) discover(ctx context.Context) (*oidcDiscovery, error
 		return a.disc, nil
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.issuer+"/.well-known/openid-configuration", nil)
+	disc_uri, err := url.Parse(a.issuer)
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Invalid issuer, %w", err)
+	}
+
+	disc_uri = disc_uri.JoinPath(".well-known", "openid-configuration")
+	disc_uri.RawQuery = ""
+	disc_uri.Fragment = ""
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, disc_uri.String(), nil)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create new discovery request, %w", err)
 	}
 
 	var d oidcDiscovery
@@ -569,7 +637,9 @@ func (a *OIDCAuthenticator) verifyIDToken(ctx context.Context, disc *oidcDiscove
 
 		kid, _ := t.Header["kid"].(string)
 
-		if k, ok := keys[kid]; ok {
+		k, ok := keys[kid]
+
+		if ok {
 			return k, nil
 		}
 
@@ -621,7 +691,9 @@ func (a *OIDCAuthenticator) fetchKeys(ctx context.Context, disc *oidcDiscovery) 
 		} `json:"keys"`
 	}
 
-	if err := a.doJSON(req, &set); err != nil {
+	err = a.doJSON(req, &set)
+
+	if err != nil {
 		return nil, fmt.Errorf("Failed to fetch JWKS, %w", err)
 	}
 
@@ -670,7 +742,9 @@ func (a *OIDCAuthenticator) userinfo(ctx context.Context, disc *oidcDiscovery, a
 
 	var c oidcClaims
 
-	if err := a.doJSON(req, &c); err != nil {
+	err = a.doJSON(req, &c)
+
+	if err != nil {
 		return nil, err
 	}
 
@@ -691,16 +765,21 @@ func (a *OIDCAuthenticator) doJSON(req *http.Request, v interface{}) error {
 		return fmt.Errorf("Unexpected status: %s", rsp.Status)
 	}
 
-	dec := json.NewDecoder(io.LimitReader(rsp.Body, 1<<20))
-	return dec.Decode(v)
+	return json.UnmarshalRead(io.LimitReader(rsp.Body, 1<<20), v)
 }
 
 func randomToken() string {
+	
 	b := make([]byte, 32)
+	
 	// crypto/rand.Read never returns an error on supported platforms (Go 1.24+); panic otherwise.
-	if _, err := rand.Read(b); err != nil {
+
+	_, err := rand.Read(b);
+	
+	if err != nil {
 		panic(err)
 	}
+	
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 

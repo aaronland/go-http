@@ -1,11 +1,9 @@
 # go-http/v4/auth
 
 Go package to provide a simple interface for enforcing authentication in HTTP handlers.
-
 ## Motivation
 
-The `go-http-auth` package aims to provide a simple interface for enforcing authentication in Go-based web applications in a way that those applications don't need to know anyt
-hing about how authentication happens.
+The `go-http-auth` package aims to provide a simple interface for enforcing authentication in Go-based web applications in a way that those applications don't need to know anything about how authentication happens.
 
 ```
 // type Authenticator is a simple interface for	enforcing authentication in HTTP handlers.
@@ -29,7 +27,7 @@ All the web application (specifically its `net/http.Handler` instances) know is 
 // type Account is an interface that defines minimal information for an account.
 type Account interface {
 	// The unique ID associated with this account.	
-	Id() int64
+	Id() string
 	// The name associated with this account.
 	Name() string
 }
@@ -37,7 +35,7 @@ type Account interface {
 
 Account interfaces/implementations meant to be accurate reflections of the underlying implementation's account structure but rather a minimalist struct containing on an account name and unique identifier.
 
-Here is a simplified example, with error handling omitted for brevity, that uses the built-in `null://` Authenticator implementation (that will always return a `Account` instance with ID "0"):
+Here is a simplified example, with error handling omitted for brevity, that uses the built-in `null://` Authenticator implementation (that will always return a `Account` instance with ID "-1"):
 
 ```
 package main
@@ -104,7 +102,7 @@ func main (){
 
 Note the use the of the `authenticator.WrapHandler()` method. This is a `net/http` "middleware" handler where implementation-specific logic for checking whether a user is authenticated is expected to happen. That information is expected to be retrievable using the `GetAccountForRequest` method in the subsequent handlers that `WrapHandler` serves. The details of how authentication information is stored and retrieved between handlers is left to individual implmentations.
 
-For concrete examples, have a look at the code for [cmd/example/main.go](cmd/example/main.go).
+For concrete examples, have a look at the code for [cmd/auth/example/main.go](cmd/auth/example/main.go).
 
 ## Authenticators
 
@@ -137,7 +135,7 @@ JWT payloads are expected to conform to the `JWTAuthenticatorClaims` struct:
 ```
 type JWTAuthenticatorClaims struct {
 	// The unique ID associated with this account.
-	AccountId   int64  `json:"account_id"`
+	AccountId   string  `json:"account_id"`
 	// The name associated with this account.	
 	AccountName string `json:"account_name"`
 	jwt.RegisteredClaims

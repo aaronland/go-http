@@ -14,7 +14,7 @@ import (
 const SHARED_SECRET_HEADER string = "X-Shared-Secret"
 
 // SHARED_SECRET_ACCOUNT_ID is the account ID used for `Account` instances when shared secret authentication validates.
-const SHARED_SECRET_ACCOUNT_ID string = ""
+const SHARED_SECRET_ACCOUNT_ID string = "-1"
 
 // SHARED_SECRET_ACCOUNT_NAME is the account name used for `Account` instances when shared secret authentication validates.
 const SHARED_SECRET_ACCOUNT_NAME string = "sharedsecret"
@@ -84,7 +84,11 @@ func (a *SharedSecretAuthenticator) GetAccountForRequest(req *http.Request) (Acc
 
 	secret := req.Header.Get(SHARED_SECRET_HEADER)
 
-	if secret == "" || subtle.ConstantTimeCompare([]byte(secret), []byte(a.secret)) != 1 {
+	if secret == "" {
+		return nil, NotAuthorized{}
+	}
+
+	if subtle.ConstantTimeCompare([]byte(secret), []byte(a.secret)) != 1 {
 		return nil, NotAuthorized{}
 	}
 

@@ -3,13 +3,13 @@ package auth
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 
 	"github.com/aaronland/go-http/v4/response"
+	"github.com/aaronland/go-http/v4/slog"
 	"github.com/aaronland/gocloud/runtimevar"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -113,7 +113,8 @@ func (a *JWTAuthenticator) WrapHandler(next http.Handler) http.Handler {
 		_, err := a.GetAccountForRequest(req)
 
 		if err != nil {
-			slog.Error("Failed to derive account", "error", err)
+			logger := slog.LoggerWithRequest(req, nil)
+			logger.Error("Failed to derive account", "error", err)
 			http.Error(rsp, "Forbidden", http.StatusForbidden)
 			return
 		}
@@ -127,6 +128,8 @@ func (a *JWTAuthenticator) WrapHandler(next http.Handler) http.Handler {
 // GetAccountForRequest returns a stub `Account` instance for requests that contain a valid `Authorization: Bearer {JWT_TOKEN}` HTTP header (or a custom header if defined in the `JWTAuthenticator` constructor URI).
 func (a *JWTAuthenticator) GetAccountForRequest(req *http.Request) (Account, error) {
 
+	logger := slog.LoggerWithRequest(req, nil)
+
 	var acct Account
 
 	auth_header := req.Header.Get(a.authorization_header)
@@ -138,7 +141,7 @@ func (a *JWTAuthenticator) GetAccountForRequest(req *http.Request) (Account, err
 
 	if !re_auth.MatchString(auth_header) {
 		// Never log the header value since it may contain a (malformed) credential.
-		slog.Error("Authorization header mismatch", "header", a.authorization_header)
+		logger.Error("Authorization header mismatch", "header", a.authorization_header)
 		return nil, fmt.Errorf("Invalid auth header")
 	}
 
@@ -161,11 +164,15 @@ func (a *JWTAuthenticator) GetAccountForRequest(req *http.Request) (Account, err
 
 	if err != nil {
 		return nil, err
-	} else if claims, ok := token.Claims.(*JWTAuthenticatorClaims); ok {
-		acct = NewAccount(claims.AccountId, claims.AccountName)
-	} else {
+	}
+
+	claims, ok := token.Claims.(*JWTAuthenticatorClaims)
+
+	if !ok {
 		return nil, fmt.Errorf("Unknown claims type, cannot proceed")
 	}
+
+	acct = NewAccount(claims.AccountId, claims.AccountName)
 
 	if acct.Id() == "" {
 		return nil, fmt.Errorf("Missing account ID")

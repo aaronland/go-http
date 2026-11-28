@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"log"
 	"net/http"
 
 	"github.com/aaronland/go-http/v4/response"
@@ -35,7 +34,7 @@ func (a *NullAuthenticator) WrapHandler(h http.Handler) http.Handler {
 // GetAccountForRequest returns a stub `Account` instance.
 func (a *NullAuthenticator) GetAccountForRequest(req *http.Request) (Account, error) {
 
-	acct := NewAccount("", "Null")
+	acct := NewAccount("null", "Null")
 	return acct, nil
 }
 
@@ -52,9 +51,4 @@ func (a *NullAuthenticator) SignoutHandler() http.Handler {
 // SignupHandler returns an `http.Handler` instance that returns an HTTP "501 Not implemented" error.
 func (a *NullAuthenticator) SignupHandler() http.Handler {
 	return response.NotImplementedHandler()
-}
-
-// SetLogger is a no-op and does nothing.
-func (a *NullAuthenticator) SetLogger(logger *log.Logger) {
-	// no-op
 }
