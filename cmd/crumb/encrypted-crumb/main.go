@@ -13,9 +13,13 @@ import (
 func main() {
 
 	ttl := flag.Int("ttl", 3600, "Time to live (in seconds)")
-	key := flag.String("key", "", "Optional key to use when generating crumb base")
+	key := flag.String("key", "", "Key to use when generating crumb base (required)")
 
 	flag.Parse()
+
+	if *key == "" {
+		log.Fatal("The -key flag is required")
+	}
 
 	ctx := context.Background()
 

@@ -51,7 +51,7 @@ func main() {
 
 	ctx := context.Background()
 	
-	uri, _ := crumb.NewRandomEncryptedCrumbURI(ctx, 3600)
+	uri, _ := crumb.NewRandomEncryptedCrumbURI(ctx, 3600, "your-key")
 	cr, _ := crumb.NewCrumb(ctx, uri)
 
 	mux := http.NewServeMux()
@@ -100,7 +100,7 @@ func CrumbHandler() (http.Handler, error) {
 
 	ctx := context.Background()
 	
-	uri, _ := crumb.NewRandomEncryptedCrumbURI(ctx, 3600)
+	uri, _ := crumb.NewRandomEncryptedCrumbURI(ctx, 3600, "your-key")
 	cr, _ := crumb.NewCrumb(ctx, uri)
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -137,7 +137,7 @@ encrypted:///?secret={SECRET}&extra={EXTRA}&ttl={TTL}&separator={SEPARATOR}
 | extra | A string to include when generating crumb base | yes |
 | separator | A string to separate crumb parts with | yes |
 | ttl | Time to live (in seconds). Must be greater than zero. | yes |
-| key | A string to prepend crumb base with. Default is to use the path of the current HTTP request | no |
+| key | A string to prepend crumb base with. Required by `NewEncryptedCrumb`; an empty value is only accepted by `NewEncryptedCrumbInsecure` (which logs a warning and falls back to the path of the current HTTP request) | yes |
 
 ### Security notes
 

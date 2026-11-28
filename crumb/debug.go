@@ -13,7 +13,7 @@ func init() {
 }
 
 // NewDebugCrumb returns an `EncryptedCrumb` instance with a randomly generated secret and extra value valid
-// for 5 minutes (by default) configured by 'uri' which should take the form of:
+// for 5 minutes (by default) configured by 'uri'. It has no key (see `NewEncryptedCrumbInsecure`) so a warning is logged. 'uri' should take the form of:
 //
 //	debug://?{QUERY_PARAMETERS}
 //
@@ -51,5 +51,5 @@ func NewDebugCrumb(ctx context.Context, uri string) (Crumb, error) {
 		return nil, fmt.Errorf("Failed to generate random crumb URI, %w", err)
 	}
 
-	return NewCrumb(ctx, crumb_uri)
+	return NewEncryptedCrumbInsecure(ctx, crumb_uri)
 }

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -94,8 +95,19 @@ func NewRandomEncryptedCrumbURI(ctx context.Context, ttl int, key string) (strin
 }
 
 // NewEncryptedCrumb returns a new `Crumb` instance for 'uri' which is expected to contain the "extra", "separator",
-// "secret" and "ttl" query parameters and, optionally, "key".
+// "secret", "ttl" and "key" query parameters. The "key" is required: it ties crumbs to something the application
+// controls rather than to the request path alone. Use `NewEncryptedCrumbInsecure` to allow an empty key.
 func NewEncryptedCrumb(ctx context.Context, uri string) (Crumb, error) {
+	return newEncryptedCrumb(uri, false)
+}
+
+// NewEncryptedCrumbInsecure is like `NewEncryptedCrumb` but allows an empty "key", in which case crumbs are
+// derived from the path of each request. A warning is logged when this happens.
+func NewEncryptedCrumbInsecure(ctx context.Context, uri string) (Crumb, error) {
+	return newEncryptedCrumb(uri, true)
+}
+
+func newEncryptedCrumb(uri string, allow_empty_key bool) (Crumb, error) {
 
 	u, err := url.Parse(uri)
 
@@ -152,9 +164,16 @@ func NewEncryptedCrumb(ctx context.Context, uri string) (Crumb, error) {
 
 	key := q.Get("key")
 
-	if key != "" {
-		cr.key = key
+	if key == "" {
+
+		if !allow_empty_key {
+			return nil, errors.New("Empty key= key")
+		}
+
+		slog.Warn("Encrypted crumb created with an empty key; crumbs are not bound to anything but the request path and user agent")
 	}
+
+	cr.key = key
 
 	return cr, nil
 }

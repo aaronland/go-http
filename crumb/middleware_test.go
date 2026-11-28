@@ -330,7 +330,7 @@ func TestNewEncryptedCrumbSecretLengths(t *testing.T) {
 
 		secret := strings.Repeat("a", n)
 
-		uri := fmt.Sprintf("encrypted://?extra=x&separator=:&ttl=10&secret=%s", secret)
+		uri := fmt.Sprintf("encrypted://?extra=x&separator=:&ttl=10&key=k&secret=%s", secret)
 
 		_, err := NewEncryptedCrumb(ctx, uri)
 
