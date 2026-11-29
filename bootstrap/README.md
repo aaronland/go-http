@@ -22,7 +22,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/bootstrap"
+	"github.com/aaronland/go-http/v5/bootstrap"
 )
 
 func Handler() http.Handler {

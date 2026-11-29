@@ -20,7 +20,7 @@ package main
 import (
 	"fmt"
 	
-	"github.com/aaronland/go-http/v4/cookie"	
+	"github.com/aaronland/go-http/v5/cookie"	
 )
 
 func main() {

@@ -20,7 +20,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/response"
+	"github.com/aaronland/go-http/v5/response"
 )
 
 func main() {

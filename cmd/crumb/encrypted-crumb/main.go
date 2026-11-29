@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/aaronland/go-http/v4/crumb"
+	"github.com/aaronland/go-http/v5/crumb"
 )
 
 func main() {

@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/maps"
-	"github.com/aaronland/go-http/v4/maps/static/www"
+	"github.com/aaronland/go-http/v5/maps"
+	"github.com/aaronland/go-http/v5/maps/static/www"
 	"github.com/sfomuseum/go-flags/multi"
 )
 

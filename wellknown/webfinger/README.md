@@ -17,7 +17,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/wellknown/webfinger"
+	"github.com/aaronland/go-http/v5/wellknown/webfinger"
 )
 
 func handler(rsp http.ResponseWriter, req *http.Request) {

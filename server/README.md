@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/server"
 )
 
 func NewHandler() http.Handler {

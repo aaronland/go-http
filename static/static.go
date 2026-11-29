@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/rewrite"
+	"github.com/aaronland/go-http/v5/rewrite"
 )
 
 // StaticAssetsHandler returns an `http.Handler` that serves the files in 'static_fs'.

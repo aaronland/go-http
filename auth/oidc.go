@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aaronland/go-http/v4/cookie"
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/cookie"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/golang-jwt/jwt/v5"
 )
 

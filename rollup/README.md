@@ -15,7 +15,7 @@ import (
 	"embed"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/rollup"
+	"github.com/aaronland/go-http/v5/rollup"
 )
 
 //go:embed *.js

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tdewolff/minify/v2"
 )
 

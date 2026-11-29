@@ -11,18 +11,18 @@ import (
 	"net/http"
 	"reflect"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 )
 
 // ErrorKey is the name of the legacy string key for assigning `error` values to a `context.Context` instance.
 //
 // Deprecated: use `AssignError` and `RetrieveError`. The value is still assigned for backwards compatibility.
-const ErrorKey string = "github.com/aaronland/go-http/v4/fault#error"
+const ErrorKey string = "github.com/aaronland/go-http/v5/fault#error"
 
 // StatusKey is the name of the legacy string key for assigning status code values to a `context.Context` instance.
 //
 // Deprecated: use `AssignError` and `RetrieveError`. The value is still assigned for backwards compatibility.
-const StatusKey string = "github.com/aaronland/go-http/v4/fault#status"
+const StatusKey string = "github.com/aaronland/go-http/v5/fault#status"
 
 type contextKey int
 

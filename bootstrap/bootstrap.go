@@ -9,10 +9,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/bootstrap/static"
-	"github.com/aaronland/go-http/v4/rewrite"
-	"github.com/aaronland/go-http/v4/rollup"
-	aa_static "github.com/aaronland/go-http/v4/static"
+	"github.com/aaronland/go-http/v5/bootstrap/static"
+	"github.com/aaronland/go-http/v5/rewrite"
+	"github.com/aaronland/go-http/v5/rollup"
+	aa_static "github.com/aaronland/go-http/v5/static"
 )
 
 // BootstrapOptions provides a list of JavaScript and CSS links to include with HTML output.

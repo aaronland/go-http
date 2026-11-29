@@ -18,8 +18,8 @@ import (
 	"embed"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/rewrite"
-	"github.com/aaronland/go-http/v4/static"
+	"github.com/aaronland/go-http/v5/rewrite"
+	"github.com/aaronland/go-http/v5/static"
 )
 
 //go:embed css/*.css javascript/*.js

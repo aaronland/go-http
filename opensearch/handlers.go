@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/rewrite"
+	"github.com/aaronland/go-http/v5/rewrite"
 )
 
 // OpenSearchHandler returns an `http.Handler` that serves 'desc' as an XML OpenSearch description document.

@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/fileserver"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/fileserver"
+	"github.com/aaronland/go-http/v5/server"
 	"github.com/sfomuseum/go-flags/multi"
 )
 

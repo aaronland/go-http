@@ -17,7 +17,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 )
 
 func handler(rsp http.ResponseWriter, req *http.Request) {

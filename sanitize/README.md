@@ -14,7 +14,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/sanitize"
+	"github.com/aaronland/go-http/v5/sanitize"
 )
 
 func handler(rsp http.ResponseWriter, req *http.Request) {

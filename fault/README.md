@@ -4,7 +4,7 @@ Go package providing a `net/http` handler for logging errors and rendering them 
 
 ## Documentation
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/aaronland/go-http/v4.svg)](https://pkg.go.dev/github.com/aaronland/go-http/v4/fault)
+[![Go Reference](https://pkg.go.dev/badge/github.com/aaronland/go-http/v5.svg)](https://pkg.go.dev/github.com/aaronland/go-http/v5/fault)
 
 ## Example
 
@@ -14,7 +14,7 @@ import (
        "html/template"
        "log"
 
-       "github.com/aaronland/go-http/v4/fault"
+       "github.com/aaronland/go-http/v5/fault"
 )
 
 // Create a custom HTTP handler specific to your application that accepts a `fault.FaultHandler` instance

@@ -1,4 +1,4 @@
-module github.com/aaronland/go-http/v4
+module github.com/aaronland/go-http/v5
 
 go 1.27.4
 

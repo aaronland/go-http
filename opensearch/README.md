@@ -4,7 +4,7 @@ Go package for publishing [OpenSearch description documents](https://github.com/
 
 ## Documentation
 
-[Documentation is incomplete](https://pkg.go.dev/github.com/aaronland/go-http/v4/opensearch).
+[Documentation is incomplete](https://pkg.go.dev/github.com/aaronland/go-http/v5/opensearch).
 
 ## What it does
 
@@ -23,7 +23,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/opensearch"
+	"github.com/aaronland/go-http/v5/opensearch"
 )
 
 func main() {

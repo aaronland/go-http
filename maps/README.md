@@ -8,7 +8,7 @@ The original motivation for the `go-http-maps` package was to define a handful o
 
 Version 2 removes most of the functionality of the `go-http-maps` package and instead focuses on a handful of methods for providing a dynamic map "config" file (exposed as an HTTP endpoint) which can be retrieved and processed from the browser.
 
-This package no longer provides static asset handlers for Leaflet or Protomaps. It is left up to you to bundle (and serve) them from your own code. You could, if you wanted, define a custom `http.Handler` instance to load those files from the `github.com/aaronland/go-http/v4/maps//static/www.FS` embedded filesystem but that's still something you'll need to do on your own.
+This package no longer provides static asset handlers for Leaflet or Protomaps. It is left up to you to bundle (and serve) them from your own code. You could, if you wanted, define a custom `http.Handler` instance to load those files from the `github.com/aaronland/go-http/v5/maps//static/www.FS` embedded filesystem but that's still something you'll need to do on your own.
 
 ## Documentation
 
@@ -28,8 +28,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/maps
-	"github.com/aaronland/go-http/v4/maps/static/www"
+	"github.com/aaronland/go-http/v5/maps
+	"github.com/aaronland/go-http/v5/maps/static/www"
 	"github.com/sfomuseum/go-flags/multi"	
 )
 

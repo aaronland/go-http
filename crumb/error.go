@@ -3,7 +3,7 @@ package crumb
 import (
 	"fmt"
 
-	"github.com/aaronland/go-http/v4/fault"
+	"github.com/aaronland/go-http/v5/fault"
 )
 
 // ErrorClass defines application specific error classes (or types).

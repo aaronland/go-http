@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/auth"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/auth"
+	"github.com/aaronland/go-http/v5/server"
 )
 
 func main() {

@@ -12,7 +12,7 @@ _The following are abbreviated code examples. Error handling has been omitted fo
 import (
        "context"
        
-       "github.com/aaronland/go-http/v4/crumb"
+       "github.com/aaronland/go-http/v5/crumb"
 )
 
 func main() {
@@ -35,7 +35,7 @@ import (
        "context"
        "net/http"
 
-       "github.com/aaronland/go-http/v4/crumb"
+       "github.com/aaronland/go-http/v5/crumb"
 )
 
 func MyHandler() http.Handler {
@@ -93,7 +93,7 @@ import (
        "context"
        "net/http"
 
-       "github.com/aaronland/go-http/v4/crumb"
+       "github.com/aaronland/go-http/v5/crumb"
 )
 
 func CrumbHandler() (http.Handler, error) {

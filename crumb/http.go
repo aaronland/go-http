@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/fault"
-	"github.com/aaronland/go-http/v4/rewrite"
-	"github.com/aaronland/go-http/v4/sanitize"
+	"github.com/aaronland/go-http/v5/fault"
+	"github.com/aaronland/go-http/v5/rewrite"
+	"github.com/aaronland/go-http/v5/sanitize"
 )
 
 // EnsureCrumbHandler wraps 'next_handler' with a middleware `http.Handler` for assigning and validating

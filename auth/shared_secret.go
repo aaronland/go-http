@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/aaronland/go-http/v4/response"
+	"github.com/aaronland/go-http/v5/response"
 )
 
 // SHARED_SECRET_HEADER is the name of the HTTP header to check for "shared secret" authentication.

@@ -8,8 +8,8 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/response"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/response"
+	"github.com/aaronland/go-http/v5/server"
 	"github.com/sfomuseum/go-flags/flagset"
 )
 

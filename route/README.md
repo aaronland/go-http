@@ -20,7 +20,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/route"
+	"github.com/aaronland/go-http/v5/route"
 )
 
 func main() {

@@ -45,7 +45,7 @@ import (
      "log"
      "net/http"
 
-     "github.com/aaronland/go-http/v4/auth"
+     "github.com/aaronland/go-http/v5/auth"
 )
 
 type HandlerOptions struct {

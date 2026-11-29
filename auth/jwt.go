@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/response"
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/response"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/aaronland/gocloud/runtimevar"
 	"github.com/golang-jwt/jwt/v5"
 )

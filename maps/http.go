@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 )
 
 // MapConfigHandler returns a new `http.Handler` that will return a JSON-encoded version of 'cfg'.
