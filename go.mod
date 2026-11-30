@@ -10,7 +10,7 @@ require (
 	github.com/akrylysov/algnhsa v1.1.0
 	github.com/awnumar/memguard v0.23.0
 	github.com/aws/aws-lambda-go v1.55.1
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/rs/cors v1.11.1
 	github.com/senseyeio/duration v0.0.0-20180430131211-7c2a214ada46
 	github.com/sfomuseum/go-flags v0.12.1
