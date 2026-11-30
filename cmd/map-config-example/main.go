@@ -1,3 +1,5 @@
+// Command map-config-example is an example web server that serves a map configuration
+// (at /map.json) and an embedded web application for displaying a map using that configuration.
 package main
 
 import (
@@ -7,8 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/maps"
-	"github.com/aaronland/go-http/v4/maps/static/www"
+	"github.com/aaronland/go-http/v5/maps"
+	"github.com/aaronland/go-http/v5/maps/static/www"
 	"github.com/sfomuseum/go-flags/multi"
 )
 

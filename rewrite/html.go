@@ -5,22 +5,23 @@ import (
 	"bytes"
 	"golang.org/x/net/html"
 	"io"
-	go_http "net/http"
-	go_httptest "net/http/httptest"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 )
 
-// RewriteHTMLFunc is custom callback function for altering the HTML content of 'node'
+// RewriteHTMLFunc is a custom callback function for altering the HTML content of 'node'.
 type RewriteHTMLFunc func(node *html.Node, writer io.Writer)
 
-// RewriteHTMLHandler return a `net/http` middleware handle to alter the body of 'previous_handler'
+// RewriteHTMLHandler returns a `net/http` middleware handler to alter the body of 'previous_handler'
 // using 'rewrite_func'. Content is only altered if and when the "Content-Type" header (returned by
-// 'previous_handler') is "text/html". If not the unaltered body is returned as-is.
-func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHTMLFunc) go_http.Handler {
+// 'previous_handler') is "text/html". If not, the unaltered body (and status code) is returned as-is. Redirects
+// are passed along using their original 3xx status code (or 303 if the status code is not a redirect).
+func RewriteHTMLHandler(previous_handler http.Handler, rewrite_func RewriteHTMLFunc) http.Handler {
 
-	fn := func(rsp go_http.ResponseWriter, req *go_http.Request) {
+	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
-		rec := go_httptest.NewRecorder()
+		rec := httptest.NewRecorder()
 		previous_handler.ServeHTTP(rec, req)
 
 		prev_rsp := rec.Result()
@@ -39,11 +40,17 @@ func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHT
 				}
 
 				for _, vv := range v {
-					rsp.Header().Set(k, vv)
+					rsp.Header().Add(k, vv)
 				}
 			}
 
-			go_http.Redirect(rsp, req, location, 303)
+			status := prev_rsp.StatusCode
+
+			if status < 300 || status > 399 {
+				status = http.StatusSeeOther
+			}
+
+			http.Redirect(rsp, req, location, status)
 			return
 		}
 
@@ -53,19 +60,21 @@ func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHT
 
 			parts := strings.Split(content_type, ";")
 
-			if parts[0] != "text/html" {
+			if strings.ToLower(strings.TrimSpace(parts[0])) != "text/html" {
 
 				for k, v := range prev_headers {
 
 					for _, vv := range v {
-						rsp.Header().Set(k, vv)
+						rsp.Header().Add(k, vv)
 					}
 				}
+
+				rsp.WriteHeader(prev_rsp.StatusCode)
 
 				_, err := io.Copy(rsp, prev_rsp.Body)
 
 				if err != nil {
-					go_http.Error(rsp, err.Error(), go_http.StatusInternalServerError)
+					http.Error(rsp, err.Error(), http.StatusInternalServerError)
 					return
 				}
 
@@ -76,7 +85,7 @@ func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHT
 		doc, err := html.Parse(prev_rsp.Body)
 
 		if err != nil {
-			go_http.Error(rsp, err.Error(), go_http.StatusInternalServerError)
+			http.Error(rsp, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
@@ -88,7 +97,7 @@ func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHT
 		err = html.Render(wr, doc)
 
 		if err != nil {
-			go_http.Error(rsp, err.Error(), go_http.StatusInternalServerError)
+			http.Error(rsp, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
@@ -113,5 +122,5 @@ func RewriteHTMLHandler(previous_handler go_http.Handler, rewrite_func RewriteHT
 		rsp.Write(buf.Bytes())
 	}
 
-	return go_http.HandlerFunc(fn)
+	return http.HandlerFunc(fn)
 }

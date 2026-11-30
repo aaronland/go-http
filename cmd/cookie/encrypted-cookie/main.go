@@ -1,3 +1,4 @@
+// Command encrypted-cookie prints a new URI suitable for instantiating an `EncryptedCookie` instance.
 package main
 
 import (
@@ -5,7 +6,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/aaronland/go-http/v4/cookie"
+	"github.com/aaronland/go-http/v5/cookie"
 )
 
 func main() {

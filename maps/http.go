@@ -1,13 +1,14 @@
 package maps
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/aaronland/go-http/v5/slog"
 )
 
 // MapConfigHandler returns a new `http.Handler` that will return a JSON-encoded version of 'cfg'.
@@ -17,21 +18,20 @@ func MapConfigHandler(cfg *MapConfig) http.Handler {
 
 		rsp.Header().Set("Content-type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err := enc.Encode(cfg)
+		err := json.MarshalWrite(rsp, cfg)
 
 		if err != nil {
-			slog.Error("Failed to encode map config", "error", err)
+			logger := slog.LoggerWithRequest(req, nil)
+			logger.Error("Failed to encode map config", "error", err)
 			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
 		}
 
-		return
 	}
 
 	return http.HandlerFunc(fn)
 }
 
-// AssignMapConfigHandlerOptions defines configuration options for the AssignMapConfigHandler method.
+// AssignMapConfigHandlerOptions defines configuration options for the `AssignMapConfigHandler` and `MapConfigFromOptions` functions.
 type AssignMapConfigHandlerOptions struct {
 	// A string label indicating the map provider to use. Valid options are: leaflet, protomaps.
 	MapProvider string
@@ -49,12 +49,12 @@ type AssignMapConfigHandlerOptions struct {
 	LeafletPanes map[string]int
 	// A valid Protomaps theme label.
 	ProtomapsTheme string
-	// MaxDataZoom is the maximum zoom (tile) level for data in a PMTiles database
+	// ProtomapsMaxDataZoom is the maximum zoom (tile) level for data in a PMTiles database.
 	ProtomapsMaxDataZoom int
 }
 
-// AssignMapConfigHandler derives a new `MapConfig` and corresponding `http.Handler` instance from 'opts' assigning
-// to 'mux' at 'map_cfg_uri'.
+// AssignMapConfigHandler derives a new `MapConfig` and corresponding `http.Handler` instance from 'opts' and assigns it
+// to 'mux' at 'map_cfg_uri'. If the config has a custom tile handler it is also assigned to 'mux' at the config's tile URL.
 func AssignMapConfigHandler(opts *AssignMapConfigHandlerOptions, mux *http.ServeMux, map_cfg_uri string) error {
 
 	map_cfg, err := MapConfigFromOptions(opts)
@@ -88,13 +88,13 @@ func MapConfigFromOptions(opts *AssignMapConfigHandlerOptions) (*MapConfig, erro
 		switch len(parts) {
 		case 2:
 
-			lon, err := strconv.ParseFloat(parts[0], 10)
+			lon, err := strconv.ParseFloat(parts[0], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Failed to parse longitude, %w", err)
 			}
 
-			lat, err := strconv.ParseFloat(parts[1], 10)
+			lat, err := strconv.ParseFloat(parts[1], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Failed to parse latitude, %w", err)
@@ -104,13 +104,13 @@ func MapConfigFromOptions(opts *AssignMapConfigHandlerOptions) (*MapConfig, erro
 
 		case 3:
 
-			lon, err := strconv.ParseFloat(parts[0], 10)
+			lon, err := strconv.ParseFloat(parts[0], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Failed to parse longitude, %w", err)
 			}
 
-			lat, err := strconv.ParseFloat(parts[1], 10)
+			lat, err := strconv.ParseFloat(parts[1], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Failed to parse latitude, %w", err)
@@ -127,25 +127,25 @@ func MapConfigFromOptions(opts *AssignMapConfigHandlerOptions) (*MapConfig, erro
 
 		case 4:
 
-			minx, err := strconv.ParseFloat(parts[0], 10)
+			minx, err := strconv.ParseFloat(parts[0], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Invalid minx, %w", err)
 			}
 
-			miny, err := strconv.ParseFloat(parts[1], 10)
+			miny, err := strconv.ParseFloat(parts[1], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Invalid miny, %w", err)
 			}
 
-			maxx, err := strconv.ParseFloat(parts[2], 10)
+			maxx, err := strconv.ParseFloat(parts[2], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Invalid maxx, %w", err)
 			}
 
-			maxy, err := strconv.ParseFloat(parts[3], 10)
+			maxy, err := strconv.ParseFloat(parts[3], 64)
 
 			if err != nil {
 				return nil, fmt.Errorf("Invalid maxy, %w", err)

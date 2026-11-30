@@ -1,3 +1,4 @@
+// Command example is a simple HTTP server that demonstrates using an `auth.Authenticator` to protect a handler.
 package main
 
 import (
@@ -8,8 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/auth"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/auth"
+	"github.com/aaronland/go-http/v5/server"
 )
 
 func main() {
@@ -73,9 +74,8 @@ func debugHandler(authenticator auth.Authenticator) http.Handler {
 
 		slog.Info("Authentication successful", "name", acct.Name())
 
-		msg := fmt.Sprintf("Hello, %s (%d)", acct.Name(), acct.Id())
+		msg := fmt.Sprintf("Hello, %s (%s)", acct.Name(), acct.Id())
 		rsp.Write([]byte(msg))
-		return
 	}
 
 	return http.HandlerFunc(fn)

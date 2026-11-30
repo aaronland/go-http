@@ -6,9 +6,10 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/rewrite"
+	"github.com/aaronland/go-http/v5/rewrite"
 )
 
+// OpenSearchHandler returns an `http.Handler` that serves 'desc' as an XML OpenSearch description document.
 func OpenSearchHandler(desc *OpenSearchDescription) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -28,6 +29,9 @@ func OpenSearchHandler(desc *OpenSearchDescription) (http.Handler, error) {
 	return h, nil
 }
 
+// AppendOpenSearchPluginsHandler returns a middleware `http.Handler` that serves 'next' with a `<link rel="search">`
+// element added to the `<head>` of HTML responses for each OpenSearch description in 'plugins'. The keys of 'plugins'
+// are the URIs of the corresponding description documents.
 func AppendOpenSearchPluginsHandler(next http.Handler, plugins map[string]*OpenSearchDescription) http.Handler {
 
 	var cb rewrite.RewriteHTMLFunc
@@ -38,10 +42,10 @@ func AppendOpenSearchPluginsHandler(next http.Handler, plugins map[string]*OpenS
 
 			for uri, d := range plugins {
 
-				link_rel := html.Attribute{"", "rel", "search"}
-				link_type := html.Attribute{"", "type", OPENSEARCH_CONTENT_TYPE}
-				link_href := html.Attribute{"", "href", uri}
-				link_title := html.Attribute{"", "title", d.ShortName}
+				link_rel := html.Attribute{Namespace: "", Key: "rel", Val: "search"}
+				link_type := html.Attribute{Namespace: "", Key: "type", Val: OPENSEARCH_CONTENT_TYPE}
+				link_href := html.Attribute{Namespace: "", Key: "href", Val: uri}
+				link_title := html.Attribute{Namespace: "", Key: "title", Val: d.ShortName}
 
 				link := html.Node{
 					Type:      html.ElementNode,

@@ -21,7 +21,7 @@ func init() {
 	RegisterServer(ctx, "functionurl", NewLambdaFunctionURLServer)
 }
 
-// LambdaFunctionURLServer implements the `Server` interface for a use in a AWS LambdaFunctionURL + API Gateway context.
+// LambdaFunctionURLServer implements the `Server` interface for use in an AWS Lambda Function URL context.
 type LambdaFunctionURLServer struct {
 	Server
 	handler            http.Handler
@@ -58,12 +58,12 @@ func NewLambdaFunctionURLServer(ctx context.Context, uri string) (Server, error)
 	return &server, nil
 }
 
-// Address returns the fully-qualified URL used to instantiate 's'.
+// Address returns the URI scheme ("functionurl://") for 's'.
 func (s *LambdaFunctionURLServer) Address() string {
 	return "functionurl://"
 }
 
-// ListenAndServe starts the serve and listens for requests using 'mux' for routing.
+// ListenAndServe starts the server and listens for requests using 'mux' for routing.
 func (s *LambdaFunctionURLServer) ListenAndServe(ctx context.Context, mux http.Handler) error {
 	s.handler = mux
 	lambda.Start(s.handleRequest)
@@ -75,7 +75,7 @@ func (s *LambdaFunctionURLServer) handleRequest(ctx context.Context, request eve
 	req, err := newHTTPRequest(ctx, request)
 
 	if err != nil {
-		return events.LambdaFunctionURLResponse{Body: err.Error(), StatusCode: 500}, nil
+		return events.LambdaFunctionURLResponse{Body: "Bad Request", StatusCode: 400}, nil
 	}
 
 	rec := httptest.NewRecorder()
@@ -86,12 +86,20 @@ func (s *LambdaFunctionURLServer) handleRequest(ctx context.Context, request eve
 	event_rsp_headers := make(map[string]string)
 
 	for k, v := range rsp.Header {
+
+		// Set-Cookie values can't be safely joined (Expires attributes contain commas)
+		// so they are passed using the dedicated Cookies field.
+		if http.CanonicalHeaderKey(k) == "Set-Cookie" {
+			continue
+		}
+
 		event_rsp_headers[k] = strings.Join(v, ",")
 	}
 
 	event_rsp := events.LambdaFunctionURLResponse{
 		StatusCode: rsp.StatusCode,
 		Headers:    event_rsp_headers,
+		Cookies:    rsp.Header.Values("Set-Cookie"),
 	}
 
 	content_type := rsp.Header.Get("Content-Type")

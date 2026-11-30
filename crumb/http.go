@@ -5,74 +5,109 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 	"io"
-	"log/slog"
-	go_http "net/http"
+	"net/http"
+	"net/url"
+	"strings"
 
-	"github.com/aaronland/go-http/v4/fault"
-	"github.com/aaronland/go-http/v4/rewrite"
-	"github.com/aaronland/go-http/v4/sanitize"
+	"github.com/aaronland/go-http/v5/fault"
+	"github.com/aaronland/go-http/v5/rewrite"
+	"github.com/aaronland/go-http/v5/sanitize"
 )
 
 // EnsureCrumbHandler wraps 'next_handler' with a middleware `http.Handler` for assigning and validating
-// crumbs using the default `fomuseum/go-http-fault/v2.FaultHandler` as an error handler. Any errors that
-// trigger the error handler can be retrieved using `sfomuseum/go-http-fault/v2.RetrieveError()`.
-func EnsureCrumbHandler(cr Crumb, next_handler go_http.Handler) go_http.Handler {
+// crumbs using the default `aaronland/go-http/v4/fault.FaultHandler` as an error handler. Any errors that
+// trigger the error handler can be retrieved using `aaronland/go-http/v4/fault.RetrieveError()`.
+func EnsureCrumbHandler(cr Crumb, next_handler http.Handler) http.Handler {
 
-	logger := slog.Default()
-	fault_logger := slog.NewLogLogger(logger.Handler(), slog.LevelError)
-
-	fault_handler := fault.FaultHandler(fault_logger)
+	fault_handler := fault.FaultHandler()
 	return EnsureCrumbHandlerWithErrorHandler(cr, next_handler, fault_handler)
 }
 
-// EnsureCrumbHandlerWithFaultWrapper wraps 'next_handler' with a middleware `http.Handler` for assigning and validating
-// crumbs. Error handling is assumed to be handled by a separate middleware handler provided by a `sfomuseum/go-http-fault/v2.FaultWrapper`.
-// instance. Any errors that are triggered as recorded using the `sfomuseum/go-http-fault/v2.AssignError()` method and can
-// be retrieved using `sfomuseum/go-http-fault/v2.RetrieveError()` method.
-func EnsureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler go_http.Handler) go_http.Handler {
+// BindFunc returns an identifier (for example a session or account ID) that crumbs for 'req' are bound to.
+// An empty string means the request has no identity and the crumb is not bound to anything.
+type BindFunc func(req *http.Request) string
 
-	fn := func(rsp go_http.ResponseWriter, req *go_http.Request) {
+// EnsureCrumbHandlerWithBinder is like `EnsureCrumbHandler` but binds crumbs to the identifier returned by 'bind'.
+func EnsureCrumbHandlerWithBinder(cr Crumb, next_handler http.Handler, bind BindFunc) http.Handler {
+
+	fault_handler := fault.FaultHandler()
+	return EnsureCrumbHandlerWithErrorHandlerAndBinder(cr, next_handler, fault_handler, bind)
+}
+
+// EnsureCrumbHandlerWithFaultWrapperAndBinder is like `EnsureCrumbHandlerWithFaultWrapper` but binds crumbs
+// to the identifier returned by 'bind'.
+func EnsureCrumbHandlerWithFaultWrapperAndBinder(cr Crumb, next_handler http.Handler, bind BindFunc) http.Handler {
+	return ensureCrumbHandlerWithFaultWrapper(cr, next_handler, bind)
+}
+
+// bindExtra returns the variadic 'extra' arguments for Generate and Validate.
+func bindExtra(bind BindFunc, req *http.Request) []string {
+
+	if bind == nil {
+		return nil
+	}
+
+	id := bind(req)
+
+	if id != "" {
+		return []string{id}
+	}
+
+	return nil
+}
+
+// EnsureCrumbHandlerWithFaultWrapper wraps 'next_handler' with a middleware `http.Handler` for assigning and validating
+// crumbs. Error handling is assumed to be handled by a separate middleware handler provided by a `aaronland/go-http/v4/fault.FaultWrapper`.
+// instance. Any errors that are triggered as recorded using the `aaronland/go-http/v4/fault.AssignError()` method and can
+// be retrieved using `aaronland/go-http/v4/fault.RetrieveError()` method.
+func EnsureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler http.Handler) http.Handler {
+	return ensureCrumbHandlerWithFaultWrapper(cr, next_handler, nil)
+}
+
+func ensureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler http.Handler, bind BindFunc) http.Handler {
+
+	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
 		switch req.Method {
 
-		case "POST", "PUT":
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 
-			var crumb_var string
-			var crumb_err error
-
-			if req.Method == "POST" {
-				crumb_var, crumb_err = sanitize.PostString(req, "crumb")
-			} else {
-				crumb_var, crumb_err = sanitize.GetString(req, "crumb")
+			if isCrossSite(req) {
+				err := Error(InvalidCrumb, fmt.Errorf("Cross-site request"))
+				fault.AssignError(req, err, http.StatusForbidden)
+				rsp.WriteHeader(http.StatusForbidden)
+				return
 			}
+
+			crumb_var, crumb_err := crumbFromRequest(req)
 
 			if crumb_err != nil {
 				err := Error(UnsanitizedCrumb, crumb_err)
-				fault.AssignError(req, err, go_http.StatusBadRequest)
-				rsp.WriteHeader(go_http.StatusBadRequest)
+				fault.AssignError(req, err, http.StatusBadRequest)
+				rsp.WriteHeader(http.StatusBadRequest)
 				return
 			}
 
 			if crumb_var == "" {
 				err := Error(MissingCrumb, fmt.Errorf("Missing crumb"))
-				fault.AssignError(req, err, go_http.StatusBadRequest)
-				rsp.WriteHeader(go_http.StatusBadRequest)
+				fault.AssignError(req, err, http.StatusBadRequest)
+				rsp.WriteHeader(http.StatusBadRequest)
 				return
 			}
 
-			ok, err := cr.Validate(req, crumb_var)
+			ok, err := cr.Validate(req, crumb_var, bindExtra(bind, req)...)
 
 			if err != nil {
 				err := Error(InvalidCrumb, err)
-				fault.AssignError(req, err, go_http.StatusBadRequest)
-				rsp.WriteHeader(go_http.StatusBadRequest)
+				fault.AssignError(req, err, http.StatusBadRequest)
+				rsp.WriteHeader(http.StatusBadRequest)
 				return
 			}
 
 			if !ok {
 				err := Error(ExpiredCrumb, fmt.Errorf("Expired"))
-				fault.AssignError(req, err, go_http.StatusForbidden)
-				rsp.WriteHeader(go_http.StatusForbidden)
+				fault.AssignError(req, err, http.StatusForbidden)
+				rsp.WriteHeader(http.StatusForbidden)
 				return
 			}
 
@@ -80,12 +115,12 @@ func EnsureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler go_http.Handler) 
 			// pass
 		}
 
-		crumb_var, err := cr.Generate(req)
+		crumb_var, err := cr.Generate(req, bindExtra(bind, req)...)
 
 		if err != nil {
 			err := Error(GenerateCrumb, fmt.Errorf("Expired"))
-			fault.AssignError(req, err, go_http.StatusInternalServerError)
-			rsp.WriteHeader(go_http.StatusInternalServerError)
+			fault.AssignError(req, err, http.StatusInternalServerError)
+			rsp.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 
@@ -95,52 +130,57 @@ func EnsureCrumbHandlerWithFaultWrapper(cr Crumb, next_handler go_http.Handler) 
 		rewrite_handler.ServeHTTP(rsp, req)
 	}
 
-	h := go_http.HandlerFunc(fn)
+	h := http.HandlerFunc(fn)
 	return h
 }
 
 // EnsureCrumbHandlerWithErrorHandler wraps 'next_handler' with a middleware a middleware `http.Handler` for
 // assigning and validating crumbs using a custom error handler. Any errors that trigger the error handler can
-// be retrieved using `sfomuseum/go-http-fault/v2.RetrieveError()`.
-func EnsureCrumbHandlerWithErrorHandler(cr Crumb, next_handler go_http.Handler, error_handler go_http.Handler) go_http.Handler {
+// be retrieved using `aaronland/go-http/v4/fault.RetrieveError()`.
+func EnsureCrumbHandlerWithErrorHandler(cr Crumb, next_handler http.Handler, error_handler http.Handler) http.Handler {
+	return EnsureCrumbHandlerWithErrorHandlerAndBinder(cr, next_handler, error_handler, nil)
+}
 
-	fn := func(rsp go_http.ResponseWriter, req *go_http.Request) {
+// EnsureCrumbHandlerWithErrorHandlerAndBinder is like `EnsureCrumbHandlerWithErrorHandler` but binds crumbs to
+// the identifier returned by 'bind' (which may be nil).
+func EnsureCrumbHandlerWithErrorHandlerAndBinder(cr Crumb, next_handler http.Handler, error_handler http.Handler, bind BindFunc) http.Handler {
+
+	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
 		switch req.Method {
 
-		case "POST", "PUT":
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 
-			var crumb_var string
-			var crumb_err error
-
-			if req.Method == "POST" {
-				crumb_var, crumb_err = sanitize.PostString(req, "crumb")
-			} else {
-				crumb_var, crumb_err = sanitize.GetString(req, "crumb")
+			if isCrossSite(req) {
+				fault.AssignError(req, Error(InvalidCrumb, fmt.Errorf("Cross-site request")), http.StatusForbidden)
+				error_handler.ServeHTTP(rsp, req)
+				return
 			}
 
+			crumb_var, crumb_err := crumbFromRequest(req)
+
 			if crumb_err != nil {
-				fault.AssignError(req, Error(UnsanitizedCrumb, crumb_err), go_http.StatusBadRequest)
+				fault.AssignError(req, Error(UnsanitizedCrumb, crumb_err), http.StatusBadRequest)
 				error_handler.ServeHTTP(rsp, req)
 				return
 			}
 
 			if crumb_var == "" {
-				fault.AssignError(req, Error(MissingCrumb, fmt.Errorf("Missing crumb")), go_http.StatusBadRequest)
+				fault.AssignError(req, Error(MissingCrumb, fmt.Errorf("Missing crumb")), http.StatusBadRequest)
 				error_handler.ServeHTTP(rsp, req)
 				return
 			}
 
-			ok, err := cr.Validate(req, crumb_var)
+			ok, err := cr.Validate(req, crumb_var, bindExtra(bind, req)...)
 
 			if err != nil {
-				fault.AssignError(req, Error(InvalidCrumb, err), go_http.StatusInternalServerError)
+				fault.AssignError(req, Error(InvalidCrumb, err), http.StatusInternalServerError)
 				error_handler.ServeHTTP(rsp, req)
 				return
 			}
 
 			if !ok {
-				fault.AssignError(req, Error(ExpiredCrumb, fmt.Errorf("Expired")), go_http.StatusForbidden)
+				fault.AssignError(req, Error(ExpiredCrumb, fmt.Errorf("Expired")), http.StatusForbidden)
 				error_handler.ServeHTTP(rsp, req)
 				return
 			}
@@ -149,10 +189,10 @@ func EnsureCrumbHandlerWithErrorHandler(cr Crumb, next_handler go_http.Handler, 
 			// pass
 		}
 
-		crumb_var, err := cr.Generate(req)
+		crumb_var, err := cr.Generate(req, bindExtra(bind, req)...)
 
 		if err != nil {
-			fault.AssignError(req, Error(GenerateCrumb, err), go_http.StatusInternalServerError)
+			fault.AssignError(req, Error(GenerateCrumb, err), http.StatusInternalServerError)
 			error_handler.ServeHTTP(rsp, req)
 			return
 		}
@@ -163,8 +203,62 @@ func EnsureCrumbHandlerWithErrorHandler(cr Crumb, next_handler go_http.Handler, 
 		rewrite_handler.ServeHTTP(rsp, req)
 	}
 
-	h := go_http.HandlerFunc(fn)
+	h := http.HandlerFunc(fn)
 	return h
+}
+
+// isCrossSite returns true if the browser reports, via the `Sec-Fetch-Site` header, that 'req' was
+// initiated by a different site. This is defence in depth for crumbs that are not bound to a session.
+func isCrossSite(req *http.Request) bool {
+	return req.Header.Get("Sec-Fetch-Site") == "cross-site"
+}
+
+// CrumbHeader is the HTTP header that may be used to pass a crumb with PUT, PATCH and DELETE requests.
+const CrumbHeader = "X-Crumb"
+
+// crumbFromRequest returns the crumb for 'req'. POST requests read the "crumb" form value; all other
+// unsafe methods read the `X-Crumb` header, falling back to the "crumb" query parameter.
+func crumbFromRequest(req *http.Request) (string, error) {
+
+	if req.Method == http.MethodPost {
+		return sanitize.PostString(req, "crumb")
+	}
+
+	v := req.Header.Get(CrumbHeader)
+
+	if v != "" {
+		return v, nil
+	}
+
+	return sanitize.GetString(req, "crumb")
+}
+
+// isSameOriginPostForm returns true if the "form" node 'n' submits via POST to a relative URL.
+func isSameOriginPostForm(n *html.Node) bool {
+
+	method := ""
+	action := ""
+
+	for _, a := range n.Attr {
+		switch strings.ToLower(a.Key) {
+		case "method":
+			method = strings.ToLower(strings.TrimSpace(a.Val))
+		case "action":
+			action = strings.TrimSpace(a.Val)
+		}
+	}
+
+	if method != "post" {
+		return false
+	}
+
+	u, err := url.Parse(action)
+
+	if err != nil {
+		return false
+	}
+
+	return u.Host == "" && u.Scheme == ""
 }
 
 // NewCrumbRewriteFunc returns a `aaronland/go-http-rewrite.RewriteHTMLFunc` used to
@@ -181,19 +275,19 @@ func NewCrumbRewriteFunc(crumb_var string) rewrite.RewriteHTMLFunc {
 			crumb_key := "data-crumb"
 			crumb_value := crumb_var
 
-			crumb_attr := html.Attribute{crumb_ns, crumb_key, crumb_value}
+			crumb_attr := html.Attribute{Namespace: crumb_ns, Key: crumb_key, Val: crumb_value}
 			n.Attr = append(n.Attr, crumb_attr)
 		}
 
-		if n.Type == html.ElementNode && n.Data == "form" {
+		if n.Type == html.ElementNode && n.Data == "form" && isSameOriginPostForm(n) {
 
 			ns := ""
 
 			attrs := []html.Attribute{
-				html.Attribute{ns, "type", "hidden"},
-				html.Attribute{ns, "id", "crumb"},
-				html.Attribute{ns, "name", "crumb"},
-				html.Attribute{ns, "value", crumb_var},
+				html.Attribute{Namespace: ns, Key: "type", Val: "hidden"},
+				html.Attribute{Namespace: ns, Key: "id", Val: "crumb"},
+				html.Attribute{Namespace: ns, Key: "name", Val: "crumb"},
+				html.Attribute{Namespace: ns, Key: "value", Val: crumb_var},
 			}
 
 			i := &html.Node{

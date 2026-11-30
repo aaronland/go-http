@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"log"
 	"net/http"
 	"testing"
 )
@@ -12,7 +11,6 @@ import (
 func okHandler() http.Handler {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
-		return
 	}
 
 	return http.HandlerFunc(fn)
@@ -28,7 +26,6 @@ func errorHandler() http.Handler {
 		AssignError(req, err, code)
 		rsp.WriteHeader(http.StatusBadRequest)
 
-		return
 	}
 
 	return http.HandlerFunc(fn)
@@ -36,15 +33,13 @@ func errorHandler() http.Handler {
 
 func TestFaultHandlerWrapper(t *testing.T) {
 
-	logger := log.Default()
-
 	fault_t, err := template.New("fault").Parse(`{{ .Status }} {{ .Error }}`)
 
 	if err != nil {
 		t.Fatalf("Failed to parse template, %v", err)
 	}
 
-	fw := NewFaultWrapper(logger, fault_t)
+	fw := NewFaultWrapper(fault_t)
 
 	mux := http.NewServeMux()
 

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"log"
 	"net/http"
 	"testing"
 )
@@ -99,7 +98,6 @@ func TestFaultHandlerWithCustomVars(t *testing.T) {
 	}
 
 	opts := &FaultHandlerOptions{
-		Logger:   log.Default(),
 		Template: tpl,
 		VarsFunc: custom_func,
 	}
@@ -111,7 +109,6 @@ func TestFaultHandlerWithCustomVars(t *testing.T) {
 		err := fmt.Errorf("This is a test")
 		AssignError(req, err, 999)
 		fh.ServeHTTP(rsp, req)
-		return
 	}
 
 	h := http.HandlerFunc(fn)

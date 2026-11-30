@@ -1,3 +1,5 @@
+// Command fileserver serves files from a local directory over HTTP, with optional CORS, gzip,
+// custom content type and custom response header support.
 package main
 
 import (
@@ -10,8 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/fileserver"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/fileserver"
+	"github.com/aaronland/go-http/v5/server"
 	"github.com/sfomuseum/go-flags/multi"
 )
 
@@ -29,7 +31,7 @@ func main() {
 	enable_cors := flag.Bool("enable-cors", false, "Enable CORS headers on responses.")
 	enable_gzip := flag.Bool("enable-gzip", false, "Enable gzip-ed responses.")
 
-	cors_origins := flag.String("cors-origins", "*", "A comma-separated of origins to allow CORS requests from.")
+	cors_origins := flag.String("cors-origins", "", "A comma-separated of origins to allow CORS requests from. Required if -enable-cors is set.")
 
 	var mimetypes multi.KeyValueString
 	flag.Var(&mimetypes, "mimetype", "One or more key=value pairs mapping a file extension to a specific content (or mime) type to assign for that request")
