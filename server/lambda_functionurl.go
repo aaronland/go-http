@@ -18,7 +18,7 @@ import (
 
 func init() {
 	ctx := context.Background()
-	RegisterServer(ctx, "functionurl", NewLambdaFunctionURLServer)
+	MustRegisterServer(ctx, "functionurl", NewLambdaFunctionURLServer)
 }
 
 // LambdaFunctionURLServer implements the `Server` interface for use in an AWS Lambda Function URL context.

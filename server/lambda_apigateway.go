@@ -12,7 +12,7 @@ import (
 
 func init() {
 	ctx := context.Background()
-	RegisterServer(ctx, "lambda", NewLambdaServer)
+	MustRegisterServer(ctx, "lambda", NewLambdaServer)
 }
 
 // LambdaServer implements the `Server` interface for use in an AWS Lambda + API Gateway context.

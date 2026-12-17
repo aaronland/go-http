@@ -24,6 +24,15 @@ type ServerInitializeFunc = roster.Factory[Server]
 
 var servers = roster.NewRegistry[Server]()
 
+func MustRegisterServer(ctx context.Context, scheme string, f ServerInitializeFunc) {
+
+	err := RegisterServer(ctx, scheme, f)
+
+	if err != nil {
+		panic(err)
+	}
+}
+
 // RegisterServer associates 'scheme' with 'f' in an internal list of available `Server` implementations.
 func RegisterServer(ctx context.Context, scheme string, f ServerInitializeFunc) error {
 	return servers.Register(ctx, scheme, f)

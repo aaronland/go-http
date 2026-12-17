@@ -19,7 +19,7 @@ const MKCERT string = "mkcert"
 
 func init() {
 	ctx := context.Background()
-	RegisterServer(ctx, "mkcert", NewMkCertServer)
+	MustRegisterServer(ctx, "mkcert", NewMkCertServer)
 }
 
 // NewMkCertServer returns a new `Server` instance (an HTTPS `HTTPServer`) using a TLS certificate and key
