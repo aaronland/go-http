@@ -27,6 +27,8 @@ $> go run -mod vendor cmd/altcha/example/main.go
 
 `null://` lets every request through.
 
+`debug://?{PARAMETERS}` is an `altcha://` gate with randomly generated secrets, for local development. It accepts the parameters below, except that `secret` and `session-secret` are always replaced, `audience` defaults to `debug` and `secure` defaults to `false`. Sessions do not survive a restart.
+
 `altcha://?{PARAMETERS}` accepts the following parameters:
 
 | Name | Required | Default | Description |

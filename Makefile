@@ -1,4 +1,5 @@
-GOMOD=$(shell test -f "go.work" && echo "readonly" || echo "vendor")
+# Vendoring can't be used in workspace mode, including when go.work is in a parent directory.
+GOMOD=$(shell case "$$(go env GOWORK)" in (""|off) echo vendor ;; (*) echo readonly ;; esac)
 LDFLAGS=-s -w
 
 vuln:

@@ -3,10 +3,8 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
 	"log"
 	"net/http"
-	"net/url"
 
 	"github.com/aaronland/go-http/v5/altcha"
 	"github.com/aaronland/go-http/v5/server"
@@ -21,7 +19,7 @@ func main() {
 	fs := flagset.NewFlagSet("altcha")
 
 	fs.StringVar(&server_uri, "server-uri", "http://localhost:8080", "A valid aaronland/go-http/v5/server URI.")
-	fs.StringVar(&gate_uri, "gate-uri", "", "A valid aaronland/go-http/v5/altcha URI. If empty, one with random secrets for local (HTTP) development is used.")
+	fs.StringVar(&gate_uri, "gate-uri", "debug://?audience=example", "A valid aaronland/go-http/v5/altcha URI. The debug:// scheme uses random secrets, for local (HTTP) development.")
 
 	flagset.Parse(fs)
 
@@ -29,22 +27,6 @@ func main() {
 
 	if err != nil {
 		log.Fatalf("Failed to set flags from environment variables, %v", err)
-	}
-
-	if gate_uri == "" {
-
-		params := url.Values{}
-		params.Set("audience", "example")
-		params.Set("secure", "false")
-		params.Set("secret", rand.Text()+rand.Text())
-		params.Set("session-secret", rand.Text()+rand.Text())
-
-		default_uri := url.URL{
-			Scheme:   "altcha",
-			RawQuery: params.Encode(),
-		}
-
-		gate_uri = default_uri.String()
 	}
 
 	ctx := context.Background()
