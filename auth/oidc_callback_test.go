@@ -289,6 +289,53 @@ func TestOIDCSessionExpiry(t *testing.T) {
 	}
 }
 
+func TestOIDCDiscoveryIssuerTrailingSlash(t *testing.T) {
+
+	var issuer string
+
+	discovery := func(rsp http.ResponseWriter, req *http.Request) {
+
+		doc := map[string]string{
+			"issuer":                 issuer,
+			"authorization_endpoint": issuer + "authorize",
+			"token_endpoint":         issuer + "token",
+			"jwks_uri":               issuer + "keys",
+		}
+
+		json.NewEncoder(rsp).Encode(doc)
+	}
+
+	idp := httptest.NewServer(http.HandlerFunc(discovery))
+	defer idp.Close()
+
+	issuer = idp.URL + "/"
+
+	params := url.Values{}
+	params.Set("issuer", issuer)
+	params.Set("client_id", "cid")
+	params.Set("redirect_uri", "http://localhost/callback")
+	params.Set("cookie_secret", "0123456789abcdef0123456789abcdef")
+	params.Set("cookie_salt", "salt")
+
+	auth_uri := url.URL{
+		Scheme:   "oidc",
+		RawQuery: params.Encode(),
+	}
+
+	a, err := NewAuthenticator(context.Background(), auth_uri.String())
+
+	if err != nil {
+		t.Fatalf("Failed to create authenticator, %v", err)
+	}
+
+	rsp := httptest.NewRecorder()
+	a.SigninHandler().ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, "/signin", nil))
+
+	if rsp.Code != http.StatusFound {
+		t.Fatalf("Unexpected status %d, %s", rsp.Code, rsp.Body.String())
+	}
+}
+
 func TestOIDCSignout(t *testing.T) {
 
 	f := newOIDCFixture(t, "")

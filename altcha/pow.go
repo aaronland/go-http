@@ -274,8 +274,12 @@ func (g *ProofOfWorkGate) Handler() http.Handler {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET "+g.prefix+"challenge", g.serveChallenge)
-	mux.HandleFunc("POST "+g.prefix+"verify", g.serveVerify)
+	prefix_uri := &url.URL{Path: g.prefix}
+	challenge_path := prefix_uri.JoinPath("challenge").Path
+	verify_path := prefix_uri.JoinPath("verify").Path
+
+	mux.HandleFunc("GET "+challenge_path, g.serveChallenge)
+	mux.HandleFunc("POST "+verify_path, g.serveVerify)
 
 	assets := http.StripPrefix(g.prefix, http.FileServerFS(static.FS))
 
@@ -287,7 +291,8 @@ func (g *ProofOfWorkGate) Handler() http.Handler {
 	}
 
 	for _, name := range asset_names {
-		mux.Handle("GET "+g.prefix+name, assets)
+		asset_path := prefix_uri.JoinPath(name).Path
+		mux.Handle("GET "+asset_path, assets)
 	}
 
 	return mux

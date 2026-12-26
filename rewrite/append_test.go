@@ -2,8 +2,8 @@ package rewrite
 
 import (
 	"io"
-	"log"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -30,21 +30,10 @@ func TestAppendHTMLHandler(t *testing.T) {
 
 	append_handler = AppendResourcesHandler(append_handler, append_opts)
 
-	s := &http.Server{
-		Addr:    ":8080",
-		Handler: append_handler,
-	}
+	s := httptest.NewServer(append_handler)
+	defer s.Close()
 
-	go func(s *http.Server) {
-
-		err := s.ListenAndServe()
-
-		if err != nil {
-			log.Fatalf("Failed to start append server, %v", err)
-		}
-	}(s)
-
-	rsp, err := http.Get("http://localhost:8080")
+	rsp, err := http.Get(s.URL)
 
 	if err != nil {
 		t.Fatalf("Failed to GET response, %v", err)
@@ -79,21 +68,10 @@ func TestAppendHTMLHandlerWithJavaScriptAtEOF(t *testing.T) {
 
 	append_handler = AppendResourcesHandler(append_handler, append_opts)
 
-	s := &http.Server{
-		Addr:    ":8081",
-		Handler: append_handler,
-	}
+	s := httptest.NewServer(append_handler)
+	defer s.Close()
 
-	go func(s *http.Server) {
-
-		err := s.ListenAndServe()
-
-		if err != nil {
-			log.Fatalf("Failed to start append server, %v", err)
-		}
-	}(s)
-
-	rsp, err := http.Get("http://localhost:8081")
+	rsp, err := http.Get(s.URL)
 
 	if err != nil {
 		t.Fatalf("Failed to GET response, %v", err)

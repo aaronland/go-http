@@ -2,6 +2,8 @@
 
 Go package for working with HTTP cookies.
 
+This package does not install signal handlers. Applications which want `memguard` to wipe secrets on exit should call `memguard.Purge()` once their server has shut down.
+
 The `Cookie` interface reads, writes and deletes cookies (as strings or as `memguard.LockedBuffer` values). Implementations register a URI scheme and are created with `NewCookie`. The `Config` type (created by `NewConfig`) derives cookie attributes (name, domain, path, `Secure`, `SameSite` and TTL) from a URI.
 
 ## Schemes

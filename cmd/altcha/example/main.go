@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"log"
 	"net/http"
+	"net/url"
 
 	"github.com/aaronland/go-http/v5/altcha"
 	"github.com/aaronland/go-http/v5/server"
@@ -31,7 +32,19 @@ func main() {
 	}
 
 	if gate_uri == "" {
-		gate_uri = "altcha://?audience=example&secure=false&secret=" + rand.Text() + rand.Text() + "&session-secret=" + rand.Text() + rand.Text()
+
+		params := url.Values{}
+		params.Set("audience", "example")
+		params.Set("secure", "false")
+		params.Set("secret", rand.Text()+rand.Text())
+		params.Set("session-secret", rand.Text()+rand.Text())
+
+		default_uri := url.URL{
+			Scheme:   "altcha",
+			RawQuery: params.Encode(),
+		}
+
+		gate_uri = default_uri.String()
 	}
 
 	ctx := context.Background()

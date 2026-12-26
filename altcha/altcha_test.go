@@ -31,7 +31,18 @@ func testURI(extra url.Values) string {
 		q.Set(k, extra.Get(k))
 	}
 
-	return "altcha://?" + q.Encode()
+	gate_uri := url.URL{
+		Scheme:   "altcha",
+		RawQuery: q.Encode(),
+	}
+
+	return gate_uri.String()
+}
+
+// routeURI returns the path of 'name' under the default prefix.
+func routeURI(name string) string {
+	prefix_uri := &url.URL{Path: DefaultPrefix}
+	return prefix_uri.JoinPath(name).String()
 }
 
 func newTestGate(t *testing.T, extra url.Values) Gate {
@@ -49,7 +60,7 @@ func newTestGate(t *testing.T, extra url.Values) Gate {
 func solve(t *testing.T, g Gate) altcha_lib.Payload {
 
 	rsp := httptest.NewRecorder()
-	g.Handler().ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, "/_altcha/challenge", nil))
+	g.Handler().ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, routeURI("challenge"), nil))
 
 	var challenge altcha_lib.Challenge
 
@@ -81,7 +92,7 @@ func submit(t *testing.T, g Gate, payload altcha_lib.Payload) *httptest.Response
 
 	form := url.Values{"altcha": {base64.StdEncoding.EncodeToString(body)}}
 
-	req := httptest.NewRequest(http.MethodPost, "/_altcha/verify", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, routeURI("verify"), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	rsp := httptest.NewRecorder()
@@ -411,7 +422,7 @@ func TestAssets(t *testing.T) {
 	for _, name := range asset_names {
 
 		rsp := httptest.NewRecorder()
-		g.Handler().ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, "/_altcha/"+name, nil))
+		g.Handler().ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, routeURI(name), nil))
 
 		if rsp.Code != http.StatusOK {
 			t.Errorf("%s: unexpected status %d", name, rsp.Code)

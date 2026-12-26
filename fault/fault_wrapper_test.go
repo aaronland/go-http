@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -49,19 +50,10 @@ func TestFaultHandlerWrapper(t *testing.T) {
 	fw.HandleWithMux(mux, "/ok", ok_h)
 	fw.HandleWithMux(mux, "/err", err_h)
 
-	s := &http.Server{
-		Addr:    ":8080",
-		Handler: mux,
-	}
-
-	go func() {
-
-		s.ListenAndServe()
-	}()
-
+	s := httptest.NewServer(mux)
 	defer s.Close()
 
-	req, err := http.Get("http://localhost:8080/ok")
+	req, err := http.Get(s.URL + "/ok")
 
 	if err != nil {
 		t.Fatalf("Failed to GET /ok, %v", err)
@@ -71,7 +63,7 @@ func TestFaultHandlerWrapper(t *testing.T) {
 		t.Fatalf("Unexpected response for ok handler, %v", req.StatusCode)
 	}
 
-	req2, err := http.Get("http://localhost:8080/err")
+	req2, err := http.Get(s.URL + "/err")
 
 	if err != nil {
 		t.Fatalf("Failed to GET /err, %v", err)

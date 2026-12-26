@@ -11,6 +11,7 @@ import (
 
 	"github.com/aaronland/go-http/v5/auth"
 	"github.com/aaronland/go-http/v5/server"
+	"github.com/awnumar/memguard"
 )
 
 func main() {
@@ -50,6 +51,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to serve requests, %v", err)
 	}
+
+	// Wipe any secrets now that the server has shut down.
+	memguard.Purge()
 }
 
 func debugHandler(authenticator auth.Authenticator) http.Handler {

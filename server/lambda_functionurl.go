@@ -143,6 +143,11 @@ func newHTTPRequest(ctx context.Context, event events.LambdaFunctionURLRequest) 
 		headers.Set(k, v)
 	}
 
+	// Function URLs pass request cookies separately from the other headers.
+	if len(event.Cookies) > 0 {
+		headers.Set("Cookie", strings.Join(event.Cookies, "; "))
+	}
+
 	unescapedPath, err := url.PathUnescape(event.RawPath)
 
 	if err != nil {

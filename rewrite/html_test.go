@@ -2,8 +2,8 @@ package rewrite
 
 import (
 	"io"
-	"log"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -40,24 +40,10 @@ func TestRewriteHTMLHandler(t *testing.T) {
 
 	rewrite_handler = RewriteHTMLHandler(rewrite_handler, rewrite_func)
 
-	s := &http.Server{
-		Addr:    ":9434",
-		Handler: rewrite_handler,
-	}
+	s := httptest.NewServer(rewrite_handler)
+	defer s.Close()
 
-	// defer s.Close()
-
-	go func(s *http.Server) {
-
-		err := s.ListenAndServe()
-
-		if err != nil {
-			log.Fatalf("Failed to start server, %v", err)
-		}
-
-	}(s)
-
-	rsp, err := http.Get("http://localhost:9434")
+	rsp, err := http.Get(s.URL)
 
 	if err != nil {
 		t.Fatalf("Failed to GET response, %v", err)

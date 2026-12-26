@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -53,14 +54,14 @@ func EnsureSessionHandlerWithOptions(gate Gate, next http.Handler, opts *Handler
 		t = page_template
 	}
 
-	prefix := gate.Prefix()
+	prefix_uri := &url.URL{Path: gate.Prefix()}
 
 	vars := PageVars{
-		WidgetURL:     prefix + "altcha.min.js",
-		ScriptURL:     prefix + "gate.js",
-		StylesheetURL: prefix + "gate.css",
-		ChallengeURL:  prefix + "challenge",
-		VerifyURL:     prefix + "verify",
+		WidgetURL:     prefix_uri.JoinPath("altcha.min.js").String(),
+		ScriptURL:     prefix_uri.JoinPath("gate.js").String(),
+		StylesheetURL: prefix_uri.JoinPath("gate.css").String(),
+		ChallengeURL:  prefix_uri.JoinPath("challenge").String(),
+		VerifyURL:     prefix_uri.JoinPath("verify").String(),
 	}
 
 	// A null gate should leave responses exactly as they were.

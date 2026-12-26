@@ -4,8 +4,11 @@ import (
 	"context"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"testing"
+	"time"
 )
 
 func testHandler() http.Handler {
@@ -22,7 +25,22 @@ func TestHTTPServer(t *testing.T) {
 
 	ctx := context.Background()
 
-	s, err := NewServer(ctx, "http://localhost:8080")
+	// Reserve a free port so that tests in other packages can't collide with this one.
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+
+	if err != nil {
+		t.Fatalf("Failed to find a free port, %v", err)
+	}
+
+	addr := listener.Addr().String()
+	listener.Close()
+
+	server_uri := url.URL{
+		Scheme: "http",
+		Host:   addr,
+	}
+
+	s, err := NewServer(ctx, server_uri.String())
 
 	if err != nil {
 		t.Fatalf("Failed to create server, %v", err)
@@ -36,7 +54,19 @@ func TestHTTPServer(t *testing.T) {
 		}
 	}()
 
-	rsp, err := http.Get("http://localhost:8080")
+	var rsp *http.Response
+
+	// Wait for the server to start listening.
+	for range 100 {
+
+		rsp, err = http.Get(server_uri.String())
+
+		if err == nil {
+			break
+		}
+
+		time.Sleep(10 * time.Millisecond)
+	}
 
 	if err != nil {
 		t.Fatalf("Failed to GET request, %v", err)

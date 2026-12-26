@@ -29,7 +29,7 @@ type MapConfig struct {
 	// A valid Leaflet tile layer URI.
 	TileURL string `json:"tile_url"`
 	// A custom http.Handler to use with `TileURL`. Used for PMTiles-based tiles.
-	TileURLHandler http.Handler `json:"tile_url_handler,omitempty"`
+	TileURLHandler http.Handler `json:"-"`
 	// Optional Protomaps configuration details
 	Protomaps *ProtomapsConfig `json:"protomaps,omitempty"`
 	// Optional Leaflet configuration details
