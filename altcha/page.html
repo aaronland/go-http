@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Checking your browser</title>
+	<link rel="stylesheet" href="{{ .StylesheetURL }}">
+	<script type="module" src="{{ .WidgetURL }}"></script>
+	<script type="module" src="{{ .ScriptURL }}"></script>
+    </head>
+    <body>
+	<main>
+	    <h1>Checking your browser</h1>
+	    <p>Tick the box below to continue. The page will load when the check is complete.</p>
+	    <altcha-widget id="altcha" challenge="{{ .ChallengeURL }}" data-verify-url="{{ .VerifyURL }}"></altcha-widget>
+	    <p id="altcha-error" role="alert"></p>
+	    <noscript><p>JavaScript is required to view this page.</p></noscript>
+	</main>
+    </body>
+</html>

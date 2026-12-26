@@ -8,6 +8,7 @@ require (
 	github.com/aaronland/go-string v1.1.0
 	github.com/aaronland/gocloud v1.3.6
 	github.com/akrylysov/algnhsa v1.1.0
+	github.com/altcha-org/altcha-lib-go/v2 v2.5.0
 	github.com/awnumar/memguard v0.23.0
 	github.com/aws/aws-lambda-go v1.55.1
 	github.com/golang-jwt/jwt/v5 v5.4.0

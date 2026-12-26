@@ -17,6 +17,7 @@ Top-level packages. Each has its own README with more detail.
 
 | Package | Description |
 | --- | --- |
+| [altcha](altcha) | Middleware requiring visitors to solve an [ALTCHA](https://altcha.org) proof-of-work challenge, with cookie sessions and no database. |
 | [auth](auth) | A common interface for enforcing authentication in HTTP handlers, with JWT, OpenID Connect, shared secret, `null` (always allowed) and `none` (never allowed) implementations. |
 | [bootstrap](bootstrap) | Middleware and handlers for serving embedded [Bootstrap](https://getbootstrap.com) assets and adding references to them to HTML output. |
 | [cookie](cookie) | A common interface for reading and writing HTTP cookies, including encrypted cookies. |

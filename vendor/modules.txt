@@ -18,6 +18,9 @@ github.com/aaronland/gocloud/runtimevar
 # github.com/akrylysov/algnhsa v1.1.0
 ## explicit; go 1.18
 github.com/akrylysov/algnhsa
+# github.com/altcha-org/altcha-lib-go/v2 v2.5.0
+## explicit; go 1.25.0
+github.com/altcha-org/altcha-lib-go/v2
 # github.com/awnumar/memcall v0.4.0
 ## explicit; go 1.18
 github.com/awnumar/memcall
@@ -342,11 +345,14 @@ gocloud.dev/secrets
 gocloud.dev/secrets/driver
 # golang.org/x/crypto v0.59.0
 ## explicit; go 1.26.0
+golang.org/x/crypto/argon2
 golang.org/x/crypto/blake2b
 golang.org/x/crypto/internal/alias
 golang.org/x/crypto/internal/poly1305
 golang.org/x/crypto/nacl/secretbox
+golang.org/x/crypto/pbkdf2
 golang.org/x/crypto/salsa20/salsa
+golang.org/x/crypto/scrypt
 # golang.org/x/net v0.63.0
 ## explicit; go 1.26.0
 golang.org/x/net/html

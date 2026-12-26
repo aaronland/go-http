@@ -17,6 +17,13 @@ fuzz:
 	go test ./sanitize -run '^$$' -fuzz FuzzGetString              -fuzztime $(FUZZTIME)
 	go test ./cookie   -run '^$$' -fuzz FuzzEncryptedCookieGet     -fuzztime $(FUZZTIME)
 
+# Run a server, at http://localhost:8080, whose only page is protected by an ALTCHA gate.
+# .PHONY because there is also an "altcha" directory.
+.PHONY: altcha
+
+altcha:
+	go run -mod $(GOMOD) cmd/altcha/example/main.go
+
 INITIAL_VIEW=-122.384292,37.621131,13
 
 map-example:
