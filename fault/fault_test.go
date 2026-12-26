@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -116,18 +117,10 @@ func TestFaultHandlerWithCustomVars(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.Handle("/", h)
 
-	s := &http.Server{
-		Addr:    ":8080",
-		Handler: mux,
-	}
-
+	s := httptest.NewServer(mux)
 	defer s.Close()
 
-	go func() {
-		s.ListenAndServe()
-	}()
-
-	rsp, err := http.Get("http://localhost:8080")
+	rsp, err := http.Get(s.URL)
 
 	if err != nil {
 		t.Fatalf("Failed to get from localhost, %v", err)

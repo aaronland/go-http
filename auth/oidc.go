@@ -573,7 +573,8 @@ func (a *OIDCAuthenticator) discover(ctx context.Context) (*oidcDiscovery, error
 		return nil, fmt.Errorf("Failed to fetch discovery document, %w", err)
 	}
 
-	if d.Issuer != a.issuer {
+	// Some providers' issuers end in "/". ID tokens are still checked against the exact value in 'd'.
+	if strings.TrimRight(d.Issuer, "/") != a.issuer {
 		return nil, fmt.Errorf("Issuer mismatch: %q", d.Issuer)
 	}
 

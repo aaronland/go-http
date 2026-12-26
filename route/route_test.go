@@ -5,14 +5,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
-
-	"github.com/aaronland/go-http/v5/server"
 )
 
 func TestRouteHandler(t *testing.T) {
-
-	ctx := context.Background()
 
 	pv_func := func(ctx context.Context) (http.Handler, error) {
 
@@ -76,27 +73,22 @@ func TestRouteHandler(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.Handle("/", route_handler)
 
-	s, err := server.NewServer(ctx, "http://localhost:8080")
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	go func() {
-		s.ListenAndServe(ctx, mux)
-	}()
+	s := httptest.NewServer(mux)
+	defer s.Close()
 
 	tests_to_succeed := map[string]string{
-		"http://localhost:8080/foo":                        "foo",
-		"http://localhost:8080/foo/":                       "foo",
-		"http://localhost:8080/foo/bar":                    "bar",
-		"http://localhost:8080/id/1234":                    "1234",
-		"http://localhost:8080/id/5678/sub":                "5678",
-		"http://localhost:8080/horse/omg/wtf/email":        "horse email",
-		"http://localhost:8080/this/is/a/GET/handler/yeah": "GET handler",
+		"/foo":                        "foo",
+		"/foo/":                       "foo",
+		"/foo/bar":                    "bar",
+		"/id/1234":                    "1234",
+		"/id/5678/sub":                "5678",
+		"/horse/omg/wtf/email":        "horse email",
+		"/this/is/a/GET/handler/yeah": "GET handler",
 	}
 
-	for uri, expected := range tests_to_succeed {
+	for path, expected := range tests_to_succeed {
+
+		uri := s.URL + path
 
 		rsp, err := http.Get(uri)
 
@@ -120,12 +112,14 @@ func TestRouteHandler(t *testing.T) {
 	}
 
 	tests_to_fail := map[string]string{
-		"http://localhost:8080/foo/post":         "",
-		"http://localhost:8080/wrong/host/":      "",
-		"http://localhost:8080/also/wrong/host/": "",
+		"/foo/post":         "",
+		"/wrong/host/":      "",
+		"/also/wrong/host/": "",
 	}
 
-	for uri := range tests_to_fail {
+	for path := range tests_to_fail {
+
+		uri := s.URL + path
 
 		rsp, err := http.Get(uri)
 

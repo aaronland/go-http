@@ -126,6 +126,29 @@ func TestMapConfigFromOptionsProtomaps(t *testing.T) {
 	}
 }
 
+func TestMapConfigHandlerProtomapsFile(t *testing.T) {
+
+	cfg, err := MapConfigFromOptions(&AssignMapConfigHandlerOptions{
+		MapProvider: "protomaps",
+		MapTileURI:  "file:///tmp/tiles.pmtiles",
+	})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rsp := httptest.NewRecorder()
+	MapConfigHandler(cfg).ServeHTTP(rsp, httptest.NewRequest(http.MethodGet, "/map.json", nil))
+
+	var decoded map[string]any
+
+	err = json.Unmarshal(rsp.Body.Bytes(), &decoded)
+
+	if err != nil {
+		t.Fatalf("response is not valid JSON, %v: %s", err, rsp.Body.String())
+	}
+}
+
 func TestAssignMapConfigHandler(t *testing.T) {
 
 	mux := http.NewServeMux()

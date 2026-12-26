@@ -22,7 +22,6 @@ const nonceSize = 24
 func init() {
 	ctx := context.Background()
 	RegisterCookie(ctx, "encrypted", NewEncryptedCookie)
-	memguard.CatchInterrupt()
 }
 
 // EncryptedCookie implements the `Cookie` interface for working with cookies whose values have been encrypted.
